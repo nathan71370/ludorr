@@ -1,0 +1,73 @@
+import type { AuthInfo } from './auth.ts';
+import type { Entry, IgdbGame, LinkInfo, Me, MemberSummary, Opinion, Pending, PickFilters, PickResult, PlatformId, Provider, Stats, SyncJob, Vocabulary } from './types.ts';
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'reseau', 'Connexion impossible. Vérifie ton réseau.');
+  }
+  const data = await res.json().catch(() => null);
+  if (res.status === 401 && data?.loginUrl) {
+    // session expirée : on repasse par la connexion
+    location.href = data.loginUrl;
+  }
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? 'erreur', data?.message ?? `Erreur ${res.status}`);
+  return data as T;
+}
+
+const user = (id?: number) => (id ? `?user=${id}` : '');
+export type PlatformChoice = { platform: PlatformId; stillOwned?: boolean; physical?: boolean };
+
+export const api = {
+  me: () => call<Me>('GET', '/api/me'),
+  authState: (invite?: string | null) => call<AuthInfo>('GET', `/api/auth/state${invite ? `?invite=${encodeURIComponent(invite)}` : ''}`),
+  signup: (b: { pseudo?: string; password: string; invite?: string | null }) => call<{ ok: true }>('POST', '/api/auth/signup', b),
+  login: (pseudo: string, password: string) => call<{ ok: true }>('POST', '/api/auth/login', { pseudo, password }),
+  logout: () => call<{ ok: true }>('POST', '/api/auth/logout', {}),
+  createInvite: (userId?: number) => call<{ token: string; expiresAt: number }>('POST', '/api/auth/invites', userId ? { userId } : {}),
+  changePassword: (current: string, next: string) => call<{ ok: true }>('POST', '/api/auth/password', { current, next }),
+  library: (userId?: number) => call<Entry[]>('GET', `/api/library${user(userId)}`),
+  addEntry: (gameId: number, platforms: PlatformChoice[]) => call<Entry>('POST', '/api/entries', { gameId, platforms }),
+  patchEntry: (id: number, patch: { rating?: number | null; review?: string | null; played?: boolean }) => call<Entry>('PATCH', `/api/entries/${id}`, patch),
+  deleteEntry: (id: number) => call<{ ok: true }>('DELETE', `/api/entries/${id}`),
+  setOwnership: (id: number, platform: PlatformId, o: { stillOwned?: boolean; physical?: boolean }) => call<Entry>('PUT', `/api/entries/${id}/ownerships/${platform}`, o),
+  removeOwnership: (id: number, platform: PlatformId) => call<Entry>('DELETE', `/api/entries/${id}/ownerships/${platform}`),
+  opinions: (gameId: number) => call<Opinion[]>('GET', `/api/games/${gameId}/opinions`),
+  search: (q: string) => call<IgdbGame[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),
+  saveGame: (igdbId: number) => call<{ gameId: number }>('POST', '/api/games', { igdbId }),
+  saveCustomGame: (g: { name: string; genres?: string[]; modes?: string[] }) => call<{ gameId: number }>('POST', '/api/games/custom', g),
+  stats: (userId?: number) => call<Stats>('GET', `/api/stats${user(userId)}`),
+  members: () => call<MemberSummary[]>('GET', '/api/members'),
+  links: () => call<LinkInfo[]>('GET', '/api/links'),
+  linkSteam: (input: string) => call<{ steamId: string }>('POST', '/api/links/steam', { input }),
+  linkEpic: (code: string) => call<{ displayName: string }>('POST', '/api/links/epic', { code }),
+  beginLink: (p: Provider) => call<{ url: string }>('GET', `/api/links/${p}/begin`),
+  linkAccount: (p: Provider, input: string) => call<{ label: string }>('POST', `/api/links/${p}`, { input }),
+  unlink: (p: Provider) => call<{ ok: true }>('DELETE', `/api/links/${p}`),
+  startSync: (p: Provider) => call<SyncJob>('POST', `/api/sync/${p}`),
+  sync: (p: Provider) => call<SyncJob | null>('GET', `/api/sync/${p}`),
+  pending: () => call<Pending[]>('GET', '/api/pending'),
+  resolvePending: (id: number, igdbId: number) => call<Entry>('POST', `/api/pending/${id}/resolve`, { igdbId }),
+  keepPending: (id: number) => call<Entry>('POST', `/api/pending/${id}/resolve`, { asIs: true }),
+  ignorePending: (id: number) => call<{ ok: true }>('POST', `/api/pending/${id}/ignore`),
+  vocabulary: () => call<Vocabulary>('GET', '/api/pick/vocabulary'),
+  pick: (req: { sentence?: string; filters?: PickFilters; exclude?: number[] }) => call<PickResult>('POST', '/api/pick', req),
+};
+export type Api = typeof api;

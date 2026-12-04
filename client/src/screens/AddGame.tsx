@@ -1,0 +1,131 @@
+import { useEffect, useMemo, useState } from 'react';
+import { api, ApiError } from '../api.ts';
+import { Cover } from '../components/Cover.tsx';
+import { PlatformGlyph } from '../components/PlatformBadge.tsx';
+import { ALL_GENRES, ALL_MODES, genreLabel, modeLabel, yearOf } from '../labels.ts';
+import { libraryStore, useLibrary, useMe } from '../state.ts';
+import { PLATFORMS, type IgdbGame, type PlatformId } from '../types.ts';
+
+function PlatformPicker({ hints, chosen, onToggle }: { hints: PlatformId[]; chosen: PlatformId[]; onToggle(p: PlatformId): void }) {
+  // les plateformes où le jeu est sorti d'abord ; toutes restent proposées (Steam, Epic… ne sont pas distinguées par la base)
+  // Sans indication (jeu ajouté à la main), tout est montré d'emblée.
+  const [all, setAll] = useState(false);
+  const likely = PLATFORMS.filter((p) => hints.includes(p.id as PlatformId) || p.family === 'pc' || chosen.includes(p.id as PlatformId));
+  const shown = all || !hints.length ? PLATFORMS : likely;
+  return (
+    <div className="chips" role="group" aria-label="Plateformes">
+      {shown.map((p) => (
+        <button key={p.id} type="button" className="chip chip-plat" aria-pressed={chosen.includes(p.id as PlatformId)} onClick={() => onToggle(p.id as PlatformId)}><PlatformGlyph id={p.id as PlatformId} />{p.short}</button>
+      ))}
+      {shown.length < PLATFORMS.length && <button type="button" className="link" onClick={() => setAll(true)}>Toutes les machines</button>}
+    </div>
+  );
+}
+
+export function AddGame() {
+  const me = useMe();
+  const library = useLibrary((s) => s.library);
+  const owned = useMemo(() => new Set(library.map((e) => e.game.igdbId)), [library]);
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<IgdbGame[] | null>(null);
+  const [state, setState] = useState<'idle' | 'searching' | 'down'>('idle');
+  const [open, setOpen] = useState<number | 'custom' | null>(null);
+  const [chosen, setChosen] = useState<PlatformId[]>([]);
+  const [gone, setGone] = useState(false);
+  const [physical, setPhysical] = useState(false);
+  // jeu ajouté à la main : genres et modes choisis par le membre, pour qu'il compte dans les filtres, les stats et la pioche
+  const [genres, setGenres] = useState<string[]>([]);
+  const [modes, setModes] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!me.features.igdb) return;
+    const text = q.trim();
+    if (text.length < 2) { setResults(null); setState('idle'); return; }
+    let alive = true;
+    setState('searching');
+    const t = setTimeout(() => {
+      api.search(text).then((r) => { if (alive) { setResults(r); setState('idle'); } }).catch(() => { if (alive) setState('down'); });
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [q, me.features.igdb]);
+
+  const pick = (id: number | 'custom') => { setOpen(open === id ? null : id); setChosen([]); setGone(false); setPhysical(false); setGenres([]); setModes([]); setError(null); };
+  const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const toggle = (p: PlatformId) => setChosen(chosen.includes(p) ? chosen.filter((x) => x !== p) : [...chosen, p]);
+  const save = async (name: string, getGameId: () => Promise<{ gameId: number }>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const { gameId } = await getGameId();
+      libraryStore.getState().put(await api.addEntry(gameId, chosen.map((platform) => ({ platform, stillOwned: !gone, physical }))));
+      setAdded(name);
+      setOpen(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Le jeu n’a pas pu être ajouté. Réessaie.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const form = (name: string, hints: PlatformId[], getGameId: () => Promise<{ gameId: number }>, manual = false) => (
+    <div className="add-form">
+      {manual && (
+        <>
+          <p className="more-title">Quel genre de jeu ?</p>
+          <div className="chips" role="group" aria-label="Genres">
+            {ALL_GENRES.map((v) => <button key={v} type="button" className="chip" aria-pressed={genres.includes(v)} onClick={() => setGenres(flip(genres, v))}>{genreLabel(v)}</button>)}
+          </div>
+          <p className="more-title">Solo ou à plusieurs ?</p>
+          <div className="chips" role="group" aria-label="Modes de jeu">
+            {ALL_MODES.map((v) => <button key={v} type="button" className="chip" aria-pressed={modes.includes(v)} onClick={() => setModes(flip(modes, v))}>{modeLabel(v)}</button>)}
+          </div>
+        </>
+      )}
+      <p className="more-title">Sur quelle plateforme ?</p>
+      <PlatformPicker hints={hints} chosen={chosen} onToggle={toggle} />
+      <div className="add-opts">
+        <label className="check"><input type="checkbox" checked={physical} onChange={(e) => setPhysical(e.target.checked)} />Version physique</label>
+        <label className="check"><input type="checkbox" checked={gone} onChange={(e) => setGone(e.target.checked)} />Je ne l’ai plus</label>
+      </div>
+      {error && <p className="note" role="alert">{error}</p>}
+      <button type="button" className="btn" disabled={!chosen.length || saving} onClick={() => void save(name, getGameId)}>{saving ? 'Ajout en cours' : 'Ajouter à ma bibliothèque'}</button>
+    </div>
+  );
+  const custom = q.trim();
+
+  return (
+    <div className="add">
+      <input className="field add-input" type="search" autoFocus placeholder={me.features.igdb ? 'Nom du jeu' : 'Nom du jeu à ajouter'} aria-label="Nom du jeu" value={q} onChange={(e) => { setQ(e.target.value); setAdded(null); }} />
+      {added && <p className="note" role="status">« {added} » est dans ta bibliothèque. Tu peux en chercher un autre.</p>}
+      {!me.features.igdb && <p className="note">La base de jeux n’est pas configurée sur ce serveur : les jeux s’ajoutent par leur nom, sans jaquette. Tu choisis leurs genres toi-même.</p>}
+      {state === 'down' && <p className="note" role="alert">La base de jeux ne répond pas. Réessaie dans un instant, ou ajoute le jeu par son nom ci-dessous.</p>}
+      {state === 'searching' && !results && <p className="muted" aria-busy="true">Recherche</p>}
+      {results && (
+        <ul className="add-results">
+          {results.map((g) => (
+            <li key={g.igdbId} data-open={open === g.igdbId || undefined}>
+              <button type="button" className="add-row" onClick={() => pick(g.igdbId)} aria-expanded={open === g.igdbId}>
+                <span className="add-art"><Cover game={g} /></span>
+                <span>
+                  <b>{g.name}</b>
+                  <span className="muted">{[yearOf(g.releaseDate), ...g.genres.slice(0, 3).map(genreLabel)].filter(Boolean).join(', ')}</span>
+                  {owned.has(g.igdbId) && <span className="muted">Déjà dans ta bibliothèque : tu peux lui ajouter une plateforme.</span>}
+                </span>
+              </button>
+              {open === g.igdbId && form(g.name, g.platformHints, () => api.saveGame(g.igdbId))}
+            </li>
+          ))}
+          {!results.length && <li className="muted">Aucun jeu trouvé pour « {custom} ».</li>}
+        </ul>
+      )}
+      {custom.length >= 2 && (
+        <div className="add-custom" data-open={open === 'custom' || undefined}>
+          <button type="button" className="link" onClick={() => pick('custom')} aria-expanded={open === 'custom'}>{me.features.igdb ? `Introuvable ? Ajouter « ${custom} » à la main` : `Ajouter « ${custom} »`}</button>
+          {open === 'custom' && form(custom, [], () => api.saveCustomGame({ name: custom, genres, modes }), true)}
+        </div>
+      )}
+    </div>
+  );
+}

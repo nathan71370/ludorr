@@ -1,0 +1,171 @@
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import { serveStatic } from '@hono/node-server/serve-static';
+import type { DatabaseSync } from 'node:sqlite';
+import { avatarUrl } from 'limperiam-auth-client';
+import { authGuard, viewerOf, type AuthResolver } from './auth.ts';
+import type { LocalAuth } from './local.ts';
+import type { Member, MembersResolver } from './members.ts';
+import { registerGames } from './games.ts';
+import { registerLibrary } from './library.ts';
+import { registerPick } from './pick.ts';
+import { registerStats } from './stats.ts';
+import { registerSync, type SyncApi } from './sync.ts';
+import type { AccountSource } from './accounts.ts';
+import type { Epic, Igdb, Interpreter, Me, MemberSummary, Provider, Steam } from './types.ts';
+
+export type AuthMode = 'sso' | 'local' | 'none';
+
+export interface AppOptions {
+  db: DatabaseSync;
+  auth: AuthResolver;
+  members: MembersResolver;
+  staticDir?: string;
+  publicOrigin?: string;
+  logoutHref?: string | null;
+  /** d'où viennent les comptes : limperiam-auth, Ludorr lui-même, ou personne (un seul utilisateur) */
+  authMode?: AuthMode;
+  /** les comptes tenus par Ludorr, quand `authMode` vaut `local` */
+  local?: LocalAuth;
+  now?: () => number;
+  /** nombre dans [0, 1[ */
+  random?: () => number;
+  igdb?: Igdb;
+  steam?: Steam;
+  epic?: Epic;
+  /** comptes de console : PlayStation, Xbox, Nintendo, Meta Quest */
+  accounts?: Partial<Record<Provider, AccountSource>>;
+  interpreter?: Interpreter;
+  secretKey?: string;
+}
+
+/** Ce que reçoivent les modules de routes. */
+export type Ctx = Required<Pick<AppOptions, 'db' | 'now' | 'random'>> & Pick<AppOptions, 'igdb' | 'steam' | 'epic' | 'accounts' | 'interpreter' | 'secretKey'> & {
+  /** membres de l'app par identifiant ; `null` si le service d'identité ne répond pas */
+  group(c: Context): Promise<Map<number, Member> | null>;
+  /**
+   * Le membre dont on consulte les données (`?user=`), soi par défaut.
+   * `null` si ce n'est pas un membre de l'app.
+   */
+  target(c: Context): Promise<number | null>;
+  /** renseigné par le module de synchro */
+  sync?: SyncApi;
+};
+
+export const fail = (c: Context, status: 400 | 403 | 404 | 409 | 429 | 503, error: string, message?: string) => c.json({ error, message: message ?? error }, status);
+
+export async function body(c: Context): Promise<Record<string, unknown>> {
+  try {
+    const b: unknown = await c.req.json();
+    return b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function safeAvatar(path: string | null | undefined): string | null {
+  try {
+    return avatarUrl(path);
+  } catch {
+    return null; // AUTH_PUBLIC_URL manquante (dev)
+  }
+}
+
+export function createApp(opts: AppOptions): Hono {
+  const { db, auth, members, staticDir, publicOrigin, logoutHref = null, authMode = 'sso', local, now = () => Date.now(), random = Math.random } = opts;
+  const app = new Hono();
+  app.get('/api/health', (c) => c.json({ ok: true }));
+
+  /** Sert des fichiers de `staticDir` en imposant leur politique de cache. */
+  const files = (o: { path?: string }, pick: (path: string) => string | null): MiddlewareHandler => {
+    const serve = serveStatic({ root: staticDir!, ...o });
+    return async (c, next) => {
+      const res = await serve(c, next);
+      const out = res ?? c.res;
+      const policy = out.ok ? pick(o.path ?? c.req.path) : null;
+      if (policy) out.headers.set('Cache-Control', policy);
+      return res;
+    };
+  };
+  const isPage = (path: string) => path === '/' || path.endsWith('.html') || !/\.[a-z0-9]+$/i.test(path);
+  // Fichiers de la PWA : lisibles sans session, sinon l'installation échoue sur la redirection de connexion.
+  if (staticDir) {
+    for (const path of ['/manifest.webmanifest', '/sw.js', '/offline.html']) app.use(path, files({}, () => 'no-cache'));
+    app.use('/icons/*', serveStatic({ root: staticDir }));
+  }
+
+  // Comptes locaux : la page se charge sans session et affiche elle-même la connexion ; seule l'API est gardée.
+  if (local) {
+    local.publicRoutes(app, { secure: (c) => (publicOrigin ?? '').startsWith('https://') || c.req.header('x-forwarded-proto') === 'https' });
+  } else {
+    app.get('/api/auth/state', (c) => c.json({ mode: authMode }));
+  }
+  app.use('*', authGuard({ resolve: auth, publicOrigin, logoutHref, pagesPublic: !!local }));
+  local?.privateRoutes(app, viewerOf);
+
+  const group: Ctx['group'] = async (c) => {
+    const m = await members(c);
+    return m ? new Map(m.map((x) => [x.userId, x])) : null;
+  };
+  const ctx: Ctx = {
+    db, now, random,
+    igdb: opts.igdb, steam: opts.steam, epic: opts.epic, accounts: opts.accounts, interpreter: opts.interpreter, secretKey: opts.secretKey,
+    group,
+    async target(c) {
+      const me = viewerOf(c).userId;
+      const raw = c.req.query('user');
+      if (raw === undefined || raw === '') return me;
+      const id = Number(raw);
+      if (!Number.isInteger(id)) return null;
+      if (id === me) return me;
+      const g = await group(c);
+      return g?.has(id) ? id : null;
+    },
+  };
+
+  // Un compte de console ne s'importe qu'avec la base de jeux et de quoi chiffrer son jeton.
+  const account = (p: Provider) => !!ctx.accounts?.[p] && !!ctx.igdb && !!ctx.secretKey;
+
+  app.get('/api/me', (c) => {
+    const v = viewerOf(c);
+    const me: Me = {
+      userId: v.userId,
+      pseudo: v.pseudo,
+      isAdmin: v.isAdmin,
+      avatarUrl: safeAvatar(v.avatarPath),
+      logoutHref,
+      authMode,
+      features: {
+        igdb: !!ctx.igdb, steam: !!ctx.steam && !!ctx.igdb, epic: !!ctx.epic && !!ctx.igdb && !!ctx.secretKey, llm: !!ctx.interpreter,
+        psn: account('psn'), xbox: account('xbox'), nintendo: account('nintendo'), quest: account('quest'),
+      },
+      epicLoginUrl: ctx.epic?.loginUrl ?? null,
+    };
+    return c.json(me);
+  });
+
+  // Les membres de l'app, avec la taille de leur bibliothèque.
+  app.get('/api/members', async (c) => {
+    const g = await group(c);
+    if (!g) return fail(c, 503, 'identite_indisponible', 'La liste des membres est indisponible pour le moment.');
+    const rows = db.prepare('SELECT user_id AS userId, COUNT(*) AS games, COUNT(rating) AS rated, AVG(rating) AS averageRating FROM entries GROUP BY user_id').all() as { userId: number; games: number; rated: number; averageRating: number | null }[];
+    const counts = new Map(rows.map((r) => [r.userId, r]));
+    const out: MemberSummary[] = [...g.values()].map((m) => {
+      const n = counts.get(m.userId);
+      return { userId: m.userId, pseudo: m.pseudo, avatarUrl: safeAvatar(m.avatarPath), games: n?.games ?? 0, rated: n?.rated ?? 0, averageRating: n?.averageRating ?? null };
+    });
+    return c.json(out.sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr')));
+  });
+
+  for (const register of ROUTES) register(app, ctx);
+
+  app.all('/api/*', (c) => c.json({ error: 'introuvable' }, 404));
+  if (staticDir) {
+    app.use('/assets/*', files({}, () => 'public, max-age=31536000, immutable'));
+    app.use('/*', files({}, (path) => (isPage(path) ? 'no-cache' : null)));
+    app.get('/*', files({ path: 'index.html' }, () => 'no-cache'));
+  }
+  return app;
+}
+
+/** Modules de routes, ajoutés au fil des fonctions. */
+const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick];

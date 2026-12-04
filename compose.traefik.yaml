@@ -1,0 +1,47 @@
+# Ludorr derrière Traefik : aucun port publié, Traefik route le nom d'hôte vers le conteneur.
+#
+#   LUDORR_HOST=jeux.exemple.fr docker compose -f compose.traefik.yaml up -d
+#
+# Réglages (dans un fichier .env à côté, ou dans l'environnement) :
+#   LUDORR_HOST          obligatoire, le nom d'hôte servi
+#   TRAEFIK_NETWORK      réseau Docker externe de Traefik (défaut : traefik)
+#   TRAEFIK_ENTRYPOINT   point d'entrée HTTPS (défaut : websecure)
+# Les autres réglages sont ceux de compose.yaml (modèle : .env.example).
+services:
+  ludorr:
+    image: ghcr.io/nathan71370/ludorr:latest
+    container_name: ludorr
+    restart: unless-stopped
+    environment:
+      AUTH_MODE: "${AUTH_MODE:-local}"
+      LUDORR_USER: "${LUDORR_USER:-Moi}"
+      PUBLIC_ORIGIN: "https://${LUDORR_HOST:?Indique LUDORR_HOST, le nom d'hôte de Ludorr}"
+      IGDB_CLIENT_ID: "${IGDB_CLIENT_ID:-}"
+      IGDB_CLIENT_SECRET: "${IGDB_CLIENT_SECRET:-}"
+      STEAM_API_KEY: "${STEAM_API_KEY:-}"
+      SECRET_KEY: "${SECRET_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.groq.com/openai/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      QUEST_DOC_IDS: "${QUEST_DOC_IDS:-}"
+    volumes:
+      - ludorr-data:/data
+    networks:
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik}"
+      - "traefik.http.routers.ludorr.rule=Host(`${LUDORR_HOST:?Indique LUDORR_HOST, le nom d'hôte de Ludorr}`)"
+      - "traefik.http.routers.ludorr.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.ludorr.tls=true"
+      # Si ton Traefik obtient ses certificats par un résolveur (Let's Encrypt…), décommente et nomme-le :
+      # - "traefik.http.routers.ludorr.tls.certresolver=letsencrypt"
+      - "traefik.http.services.ludorr.loadbalancer.server.port=3000"
+
+volumes:
+  ludorr-data:
+
+networks:
+  traefik:
+    external: true
+    name: "${TRAEFIK_NETWORK:-traefik}"

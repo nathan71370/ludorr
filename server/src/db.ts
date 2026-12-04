@@ -1,0 +1,99 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export function openDb(path: string): DatabaseSync {
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
+  db.exec(`
+    -- Cache local d'IGDB, partagé entre membres. igdb_id nul = jeu « hors base ».
+    CREATE TABLE IF NOT EXISTS games (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      igdb_id INTEGER UNIQUE,
+      name TEXT NOT NULL,
+      cover_image_id TEXT,
+      release_date INTEGER,
+      genres TEXT NOT NULL DEFAULT '[]',
+      themes TEXT NOT NULL DEFAULT '[]',
+      modes TEXT NOT NULL DEFAULT '[]',
+      summary TEXT,
+      fetched_at INTEGER NOT NULL
+    );
+    -- Une fiche par (membre, jeu) : une seule note, un seul avis.
+    CREATE TABLE IF NOT EXISTS entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      game_id INTEGER NOT NULL REFERENCES games(id),
+      rating REAL,
+      review TEXT,
+      played INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      rated_at INTEGER,
+      UNIQUE (user_id, game_id)
+    );
+    CREATE INDEX IF NOT EXISTS entries_user ON entries(user_id);
+    CREATE INDEX IF NOT EXISTS entries_game ON entries(game_id);
+    -- Un blason par (fiche, plateforme).
+    CREATE TABLE IF NOT EXISTS ownerships (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+      platform TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'manual',
+      external_id TEXT,
+      still_owned INTEGER NOT NULL DEFAULT 1,
+      physical INTEGER NOT NULL DEFAULT 0,
+      playtime_minutes INTEGER,
+      last_played_at INTEGER,
+      UNIQUE (entry_id, platform)
+    );
+    CREATE INDEX IF NOT EXISTS ownerships_entry ON ownerships(entry_id);
+    -- Comptes reliés. secret = jeton qui permet de relire le compte (Epic, consoles), chiffré.
+    CREATE TABLE IF NOT EXISTS links (
+      user_id INTEGER NOT NULL,
+      provider TEXT NOT NULL,
+      account_id TEXT NOT NULL,
+      label TEXT NOT NULL,
+      secret TEXT,
+      last_sync_at INTEGER,
+      last_error TEXT,
+      PRIMARY KEY (user_id, provider)
+    );
+    -- Titres importés sans correspondance sûre dans IGDB.
+    CREATE TABLE IF NOT EXISTS import_pending (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      external_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      candidates TEXT NOT NULL DEFAULT '[]',
+      playtime_minutes INTEGER,
+      last_played_at INTEGER,
+      created_at INTEGER NOT NULL,
+      UNIQUE (user_id, source, external_id)
+    );
+    -- Identifiants externes supplémentaires d'une fiche : Steam vend parfois un même jeu sous plusieurs identifiants.
+    CREATE TABLE IF NOT EXISTS import_aliases (
+      user_id INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      external_id TEXT NOT NULL,
+      entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+      PRIMARY KEY (user_id, source, external_id)
+    );
+    -- Jeux importés que le membre a supprimés ou ignorés : une resynchronisation ne les ramène pas.
+    CREATE TABLE IF NOT EXISTS exclusions (
+      user_id INTEGER NOT NULL,
+      source TEXT NOT NULL,
+      external_id TEXT NOT NULL,
+      PRIMARY KEY (user_id, source, external_id)
+    );
+  `);
+  // Ajouts faits après la première mise en ligne.
+  const has = (table: string, column: string) => (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === column);
+  // La console d'un titre en attente : une source comme PlayStation couvre plusieurs machines.
+  if (!has('import_pending', 'platform')) db.exec('ALTER TABLE import_pending ADD COLUMN platform TEXT');
+  // Le service d'origine dit que le membre y a joué (PlayStation, Nintendo, Xbox).
+  if (!has('import_pending', 'played')) db.exec('ALTER TABLE import_pending ADD COLUMN played INTEGER NOT NULL DEFAULT 0');
+  return db;
+}

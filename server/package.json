@@ -1,0 +1,23 @@
+{
+  "name": "ludorr-server",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "PORT=3005 DEV_USER=${DEV_USER:-1:Camille:admin} DEV_MEMBERS=${DEV_MEMBERS:-1:Camille,2:Bob,3:Alice} node --env-file-if-exists=../.env --watch --experimental-strip-types src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "node --test --experimental-strip-types \"src/**/*.test.ts\"",
+    "seed": "node --experimental-strip-types src/seed.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.5",
+    "hono": "^4.13.14",
+    "limperiam-auth-client": "github:nathan71370/limperiam-auth-client"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.2",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,36 @@
+import { useMemo } from 'react';
+import { FilterBar } from '../components/FilterBar.tsx';
+import { GameGrid } from '../components/GameGrid.tsx';
+import { applyView, DEFAULT_FILTERS, genresOf, type Filters, type Sort } from '../libraryView.ts';
+import { PLATFORMS, type Entry, type PlatformId } from '../types.ts';
+
+type Props = {
+  entries: Entry[]; filters: Filters; sort: Sort;
+  onFilters(patch: Partial<Filters>): void; onSort(s: Sort): void;
+  href(e: Entry): string;
+  /** ce qu'on montre quand la bibliothèque est vide */
+  empty: React.ReactNode;
+};
+
+/** La grille filtrable : la mienne, ou celle d'un autre membre en lecture seule. */
+export function LibraryView({ entries, filters, sort, onFilters, onSort, href, empty }: Props) {
+  const shown = useMemo(() => applyView(entries, filters, sort), [entries, filters, sort]);
+  const genres = useMemo(() => genresOf(entries), [entries]);
+  const platforms = useMemo(() => {
+    const used = new Set(entries.flatMap((e) => e.ownerships.map((o) => o.platform)));
+    return PLATFORMS.map((p) => p.id as PlatformId).filter((id) => used.has(id));
+  }, [entries]);
+
+  if (!entries.length) return <div className="empty">{empty}</div>;
+  return (
+    <>
+      <FilterBar filters={filters} sort={sort} count={shown.length} total={entries.length} platforms={platforms} genres={genres} onFilters={onFilters} onSort={onSort} />
+      {shown.length ? <GameGrid entries={shown} href={href} /> : (
+        <div className="empty">
+          <p>Aucun jeu ne correspond à ces filtres.</p>
+          <button type="button" className="btn" onClick={() => onFilters(DEFAULT_FILTERS)}>Effacer les filtres</button>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,39 @@
+# Ludorr, le plus simple : un conteneur, l'image déjà construite, le port 3000.
+#
+#   docker compose up -d      puis http://localhost:3000
+#
+# Au premier passage, Ludorr fait créer le compte de l'admin ; les autres entrent par un lien d'invitation.
+# Sers-le en https (derrière un proxy) dès qu'il sort de ton réseau local : voir compose.traefik.yaml.
+# Les réglages se posent dans un fichier .env à côté (modèle : .env.example). Toutes les clés sont facultatives.
+services:
+  ludorr:
+    image: ghcr.io/nathan71370/ludorr:latest
+    container_name: ludorr
+    restart: unless-stopped
+    ports:
+      - "${LUDORR_PORT:-3000}:3000"
+    environment:
+      # local : comptes tenus par Ludorr (pseudo, mot de passe, invitations).
+      # none  : aucune connexion, un seul utilisateur. Quiconque atteint le port lit et modifie tout.
+      AUTH_MODE: "${AUTH_MODE:-local}"
+      # Le pseudo affiché en mode none.
+      LUDORR_USER: "${LUDORR_USER:-Moi}"
+      # L'adresse publique, si Ludorr est servi derrière un proxy (https://jeux.exemple.fr).
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      # Base de jeux : jaquettes, genres, modes. Sans elle, ajout par nom seul et aucun import.
+      IGDB_CLIENT_ID: "${IGDB_CLIENT_ID:-}"
+      IGDB_CLIENT_SECRET: "${IGDB_CLIENT_SECRET:-}"
+      # Import Steam.
+      STEAM_API_KEY: "${STEAM_API_KEY:-}"
+      # Chiffre les jetons des comptes reliés (Epic, PlayStation, Nintendo, Xbox, Meta Quest). Ne jamais la changer ensuite.
+      SECRET_KEY: "${SECRET_KEY:-}"
+      # « À quoi on joue ? » : n'importe quel service « compatible OpenAI ». Sans clé, lecture par mots-clés.
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.groq.com/openai/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      QUEST_DOC_IDS: "${QUEST_DOC_IDS:-}"
+    volumes:
+      - ludorr-data:/data
+
+volumes:
+  ludorr-data:

@@ -1,0 +1,128 @@
+// Types partagés entre le serveur et le client (le client n'importe que des types d'ici).
+import type { PlatformId } from './platforms.ts';
+export type { PlatformId } from './platforms.ts';
+
+export type Game = {
+  id: number;
+  igdbId: number | null;
+  name: string;
+  coverImageId: string | null;
+  /** date de sortie, en millisecondes */
+  releaseDate: number | null;
+  genres: string[];
+  themes: string[];
+  modes: string[];
+  summary: string | null;
+};
+
+export type Source = Provider | 'manual';
+/** D'où vient un jeu importé. Steam et Epic sont aussi des plateformes ; les autres couvrent plusieurs machines. */
+export type Provider = 'steam' | 'epic' | 'psn' | 'xbox' | 'nintendo' | 'quest';
+export const PROVIDERS: Provider[] = ['steam', 'epic', 'psn', 'xbox', 'nintendo', 'quest'];
+
+export type Ownership = {
+  platform: PlatformId;
+  source: Source;
+  stillOwned: boolean;
+  physical: boolean;
+  playtimeMinutes: number | null;
+  lastPlayedAt: number | null;
+};
+
+export type Entry = {
+  id: number;
+  game: Game;
+  rating: number | null;
+  review: string | null;
+  /** coché à la main, ou du temps de jeu importé */
+  played: boolean;
+  /** ni note, ni avis, ni temps de jeu, ni coché */
+  neverPlayed: boolean;
+  ownerships: Ownership[];
+  createdAt: number;
+  updatedAt: number;
+  ratedAt: number | null;
+};
+
+export type IgdbGame = Omit<Game, 'id'> & { igdbId: number; platformHints: PlatformId[] };
+
+export interface Igdb {
+  search(q: string): Promise<IgdbGame[]>;
+  byIds(ids: number[]): Promise<IgdbGame[]>;
+  bySteamAppIds(appIds: number[]): Promise<Map<number, IgdbGame>>;
+  searchExact(title: string): Promise<IgdbGame[]>;
+}
+
+export type SteamGame = { appId: number; name: string; playtimeMinutes: number; lastPlayedAt: number | null };
+export interface Steam {
+  /** SteamID64, URL de profil ou pseudo personnalisé → SteamID64 */
+  resolve(input: string): Promise<string>;
+  ownedGames(steamId: string): Promise<SteamGame[]>;
+}
+
+export type EpicSession = { accessToken: string; refreshToken: string; accountId: string; displayName: string };
+export interface Epic {
+  loginUrl: string;
+  exchangeCode(code: string): Promise<EpicSession>;
+  refresh(refreshToken: string): Promise<EpicSession>;
+  library(accessToken: string): Promise<{ id: string; title: string }[]>;
+}
+
+export type PickFilters = {
+  genres?: string[];
+  themes?: string[];
+  modes?: string[];
+  platforms?: PlatformId[];
+  played?: 'never' | 'played';
+  rated?: boolean;
+  minRating?: number;
+  /** 'YYYY-MM-DD' */
+  releasedAfter?: string;
+  releasedBefore?: string;
+  /** défaut : true */
+  stillOwned?: boolean;
+  maxPlaytimeMinutes?: number;
+  text?: string;
+};
+export type Vocabulary = { genres: string[]; themes: string[]; modes: string[]; platforms: PlatformId[] };
+export interface Interpreter {
+  interpret(sentence: string, vocab: Vocabulary, today: string): Promise<PickFilters>;
+}
+export type PickResult = {
+  entry: Entry | null;
+  candidates: number;
+  filters: PickFilters;
+  source: 'llm' | 'keywords' | 'manual';
+  loosen: keyof PickFilters | null;
+};
+
+export type SyncJob = {
+  id: number;
+  provider: Provider;
+  state: 'running' | 'done' | 'error';
+  total: number;
+  done: number;
+  added: number;
+  updated: number;
+  pending: number;
+  error: string | null;
+};
+
+export type Pending = { id: number; source: Provider; platform: PlatformId; externalId: string; title: string; candidates: IgdbGame[] };
+export type LinkInfo = { provider: Provider; label: string; lastSyncAt: number | null; lastError: string | null };
+
+export type Stats = {
+  totals: { games: number; played: number; rated: number; neverPlayed: number; notOwnedAnymore: number; averageRating: number | null; steamHours: number };
+  byGenre: { genre: string; games: number; played: number; rated: number; averageRating: number | null }[];
+  favoriteGenres: { genre: string; score: number; averageRating: number; rated: number }[];
+  byPlatform: { platform: PlatformId; games: number }[];
+  ratingHistogram: { rating: number; count: number }[];
+  byReleaseYear: { year: number; games: number }[];
+  byMode: { mode: string; games: number }[];
+  top: Entry[];
+};
+
+export type Features = { igdb: boolean; steam: boolean; epic: boolean; psn: boolean; xbox: boolean; nintendo: boolean; quest: boolean; llm: boolean };
+export type Me = { userId: number; pseudo: string; isAdmin: boolean; avatarUrl: string | null; logoutHref: string | null; authMode: 'sso' | 'local' | 'none'; features: Features; epicLoginUrl: string | null };
+export type MemberSummary = { userId: number; pseudo: string; avatarUrl: string | null; games: number; rated: number; averageRating: number | null };
+export type Opinion = { userId: number; pseudo: string; rating: number | null; review: string | null };
