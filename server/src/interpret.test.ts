@@ -68,3 +68,12 @@ test('LLM : une réponse qui n’est pas du JSON, une erreur HTTP ou un délai d
   await assert.rejects(llm(() => new Response('trop de requêtes', { status: 429 })).it.interpret('x', VOCAB, TODAY));
   await assert.rejects(llm(() => new Promise<Response>(() => {})).it.interpret('x', VOCAB, TODAY));
 });
+
+test('les mots-clés comprennent aussi une demande en anglais', async () => {
+  const k = (s: string) => keywordInterpreter.interpret(s, { genres: [], themes: [], modes: [], platforms: [] }, '2026-12-04');
+  assert.deepEqual(await k('a co-op horror game on Switch I have never played'), { themes: ['Horror'], modes: ['Co-operative'], platforms: ['switch'], played: 'never' });
+  assert.deepEqual(await k('something recent with friends, a racing game'), { genres: ['Racing'], modes: ['Multiplayer'], releasedAfter: '2023-12-04' });
+  assert.deepEqual(await k('an old puzzle game I loved, single player'), { genres: ['Puzzle'], modes: ['Single player'], releasedBefore: '2016-12-04', minRating: 8 });
+  assert.deepEqual(await k('a strategy game I have not rated yet'), { genres: ['Strategy'], rated: false });
+  assert.deepEqual(await k('couch split-screen fighting game'), { genres: ['Fighting'], modes: ['Split screen'] });
+});

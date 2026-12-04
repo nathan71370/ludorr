@@ -1,3 +1,4 @@
+import { m } from './i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Hono } from 'hono';
 import { body, fail, type Ctx } from './app.ts';
@@ -111,7 +112,7 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     const b = await body(c);
     const t = now();
     if ('rating' in b) {
-      if (b.rating !== null && !validRating(b.rating)) return fail(c, 400, 'note_invalide', 'La note va de 0 à 10, par demi-points.');
+      if (b.rating !== null && !validRating(b.rating)) return fail(c, 400, 'note_invalide', m('La note va de 0 à 10, par demi-points.', 'Scores go from 0 to 10, in half points.'));
       db.prepare('UPDATE entries SET rating = ?, rated_at = ?, played = CASE WHEN ? IS NULL THEN played ELSE 1 END WHERE id = ?').run(b.rating, b.rating === null ? null : t, b.rating, e.id);
     }
     if ('review' in b) {

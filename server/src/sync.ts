@@ -1,6 +1,7 @@
 // Import des bibliothèques (Steam, Epic, comptes de console) : fiches, titres « à vérifier », exclusions, tâches de fond.
+import { langOf, m, pack, unpack, type Msg } from './i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import { body, fail, type Ctx } from './app.ts';
 import { AccountAuthError, AccountUnavailableError, type AccountSource } from './accounts.ts';
 import { viewerOf } from './auth.ts';
@@ -143,20 +144,22 @@ export function mergeGuessedDuplicates(db: DatabaseSync, userId: number): number
 export const PROVIDER_NAMES: Record<Provider, string> = { steam: 'Steam', epic: 'Epic Games', psn: 'PlayStation', xbox: 'Xbox', nintendo: 'Nintendo', quest: 'Meta Quest' };
 
 /** Message montré au membre quand une synchro échoue. */
-export function syncErrorMessage(err: unknown, provider?: Provider): string {
-  const name = provider ? PROVIDER_NAMES[provider] : 'ce service';
-  if (err instanceof AccountAuthError) return `La connexion à ${name} a expiré. Relie de nouveau ton compte.`;
-  if (err instanceof AccountUnavailableError && /quota/.test(err.message)) return `${name} : trop de demandes pour cette heure. Réessaie dans une heure ; ce qui est déjà importé reste.`;
-  if (err instanceof AccountUnavailableError) return `${name} ne répond pas comme prévu. Réessaie plus tard ; ce qui est déjà importé reste.`;
-  if (err instanceof IgdbUnavailableError) return 'La base de jeux ne répond pas. Ce qui a déjà été importé est conservé : relance la synchronisation plus tard.';
-  if (err instanceof SteamProfilePrivateError) return 'Ton profil Steam est privé. Dans Steam : Profil, Modifier le profil, Confidentialité, mets « Détails des jeux » sur Public.';
-  if (err instanceof SteamUnavailableError) return 'Steam ne répond pas. Réessaie dans un instant.';
+const SYNC_FAILED = m('La synchronisation a échoué. Réessaie dans un instant.', 'The sync failed. Try again in a moment.');
+export function syncErrorMessage(err: unknown, provider?: Provider): Msg {
+  const name = provider ? PROVIDER_NAMES[provider] : null;
+  const fr = name ?? 'ce service', en = name ?? 'this service';
+  if (err instanceof AccountAuthError) return m(`La connexion à ${fr} a expiré. Relie de nouveau ton compte.`, `The connection to ${en} has expired. Link your account again.`);
+  if (err instanceof AccountUnavailableError && /quota/.test(err.message)) return m(`${name ?? 'Ce service'} : trop de demandes pour cette heure. Réessaie dans une heure ; ce qui est déjà importé reste.`, `${name ?? 'This service'}: too many requests this hour. Try again in an hour; what is already imported stays.`);
+  if (err instanceof AccountUnavailableError) return m(`${name ?? 'Ce service'} ne répond pas comme prévu. Réessaie plus tard ; ce qui est déjà importé reste.`, `${name ?? 'This service'} is not responding as expected. Try again later; what is already imported stays.`);
+  if (err instanceof IgdbUnavailableError) return m('La base de jeux ne répond pas. Ce qui a déjà été importé est conservé : relance la synchronisation plus tard.', 'The game database is not responding. What was already imported is kept: run the sync again later.');
+  if (err instanceof SteamProfilePrivateError) return m('Ton profil Steam est privé. Dans Steam : Profil, Modifier le profil, Confidentialité, mets « Détails des jeux » sur Public.', 'Your Steam profile is private. In Steam: Profile, Edit Profile, Privacy Settings, set "Game details" to Public.');
+  if (err instanceof SteamUnavailableError) return m('Steam ne répond pas. Réessaie dans un instant.', 'Steam is not responding. Try again in a moment.');
   if (err instanceof EpicAuthError) return EPIC_RECONNECT;
-  if (err instanceof EpicUnavailableError) return 'Epic ne répond pas. Réessaie dans un instant.';
-  return 'La synchronisation a échoué. Réessaie dans un instant.';
+  if (err instanceof EpicUnavailableError) return m('Epic ne répond pas. Réessaie dans un instant.', 'Epic is not responding. Try again in a moment.');
+  return SYNC_FAILED;
 }
 
-const EPIC_RECONNECT = 'La connexion à Epic a expiré. Reconnecte ton compte Epic.';
+const EPIC_RECONNECT = m('La connexion à Epic a expiré. Reconnecte ton compte Epic.', 'The connection to Epic has expired. Reconnect your Epic account.');
 const CHUNK = 200;
 
 /** Suggestions pour un titre non reconnu. Si la recherche échoue, le titre attend sans suggestion : la synchro continue. */
@@ -322,8 +325,9 @@ export function createSync(ctx: Ctx): SyncApi {
         },
         (err) => {
           job.state = 'error';
-          job.error = syncErrorMessage(err, provider);
-          if (job.error.startsWith('La synchronisation a échoué')) console.error(`[ludorr] synchro ${provider} du membre ${userId} :`, err);
+          const message = syncErrorMessage(err, provider);
+          job.error = pack(message);
+          if (message === SYNC_FAILED) console.error(`[ludorr] synchro ${provider} du membre ${userId} :`, err);
           ctx.db.prepare('UPDATE links SET last_error = ? WHERE user_id = ? AND provider = ?').run(job.error, userId, provider);
         },
       );
@@ -334,6 +338,9 @@ export function createSync(ctx: Ctx): SyncApi {
 
 type PendingRow = { id: number; user_id: number; source: Provider; platform: PlatformId | null; played: number; external_id: string; title: string; candidates: string; playtime_minutes: number | null; last_played_at: number | null };
 
+/** Une tâche telle qu'on la montre : son erreur dans la langue de la requête. */
+const shown = (c: Context, job: SyncJob | null): SyncJob | null => (job ? { ...job, error: unpack(job.error, langOf(c)) } : null);
+
 export function registerSync(app: Hono, ctx: Ctx): void {
   const { db, now } = ctx;
   const sync = createSync(ctx);
@@ -342,14 +349,14 @@ export function registerSync(app: Hono, ctx: Ctx): void {
 
   app.get('/api/links', (c) => {
     const rows = db.prepare('SELECT * FROM links WHERE user_id = ? ORDER BY provider').all(viewerOf(c).userId) as unknown as LinkRow[];
-    const out: LinkInfo[] = rows.map((l) => ({ provider: l.provider, label: l.label, lastSyncAt: l.last_sync_at, lastError: l.last_error }));
+    const out: LinkInfo[] = rows.map((l) => ({ provider: l.provider, label: l.label, lastSyncAt: l.last_sync_at, lastError: unpack(l.last_error, langOf(c)) }));
     return c.json(out);
   });
 
   app.post('/api/links/steam', async (c) => {
-    if (!ready('steam')) return fail(c, 503, 'steam_unavailable', 'L’import Steam n’est pas configuré sur ce serveur.');
+    if (!ready('steam')) return fail(c, 503, 'steam_unavailable', m('L’import Steam n’est pas configuré sur ce serveur.', 'The Steam import is not set up on this server.'));
     const input = String((await body(c)).input ?? '').trim().slice(0, 200);
-    if (!input) return fail(c, 400, 'steam_input', 'Colle l’adresse de ton profil Steam ou ton SteamID.');
+    if (!input) return fail(c, 400, 'steam_input', m('Colle l’adresse de ton profil Steam ou ton SteamID.', 'Paste your Steam profile address or your SteamID.'));
     const me = viewerOf(c).userId;
     try {
       const steamId = await ctx.steam!.resolve(input);
@@ -359,7 +366,7 @@ export function registerSync(app: Hono, ctx: Ctx): void {
       sync.start(me, 'steam', steamRunner(ctx, owned));
       return c.json({ steamId });
     } catch (err) {
-      if (err instanceof SteamNotFoundError) return fail(c, 404, 'steam_not_found', 'Profil Steam introuvable. Vérifie l’adresse ou le pseudo.');
+      if (err instanceof SteamNotFoundError) return fail(c, 404, 'steam_not_found', m('Profil Steam introuvable. Vérifie l’adresse ou le pseudo.', 'Steam profile not found. Check the address or the name.'));
       if (err instanceof SteamProfilePrivateError) return fail(c, 409, 'steam_private', syncErrorMessage(err));
       if (err instanceof SteamUnavailableError) return fail(c, 503, 'steam_unavailable', syncErrorMessage(err));
       throw err;
@@ -367,9 +374,9 @@ export function registerSync(app: Hono, ctx: Ctx): void {
   });
 
   app.post('/api/links/epic', async (c) => {
-    if (!ready('epic')) return fail(c, 503, 'epic_unavailable', 'L’import Epic Games n’est pas configuré sur ce serveur.');
+    if (!ready('epic')) return fail(c, 503, 'epic_unavailable', m('L’import Epic Games n’est pas configuré sur ce serveur.', 'The Epic Games import is not set up on this server.'));
     const code = parseEpicCode(String((await body(c)).code ?? '').slice(0, 4000));
-    if (!code) return fail(c, 400, 'epic_code', 'Colle le code affiché par Epic après la connexion.');
+    if (!code) return fail(c, 400, 'epic_code', m('Colle le code affiché par Epic après la connexion.', 'Paste the code Epic shows after you sign in.'));
     const me = viewerOf(c).userId;
     try {
       const session = await ctx.epic!.exchangeCode(code);
@@ -377,7 +384,7 @@ export function registerSync(app: Hono, ctx: Ctx): void {
       sync.start(me, 'epic', epicRunner(ctx, session));
       return c.json({ displayName: session.displayName });
     } catch (err) {
-      if (err instanceof EpicAuthError) return fail(c, 400, 'epic_code', 'Epic a refusé ce code. Il ne sert qu’une fois et expire vite : rouvre la page de connexion et recopie le nouveau.');
+      if (err instanceof EpicAuthError) return fail(c, 400, 'epic_code', m('Epic a refusé ce code. Il ne sert qu’une fois et expire vite : rouvre la page de connexion et recopie le nouveau.', 'Epic rejected this code. It works only once and expires fast: open the sign-in page again and copy the new one.'));
       if (err instanceof EpicUnavailableError) return fail(c, 503, 'epic_unavailable', syncErrorMessage(err));
       throw err;
     }
@@ -408,11 +415,11 @@ export function registerSync(app: Hono, ctx: Ctx): void {
     if (!keep) begun.delete(key);
     return b && now() - b.at < BEGUN_FOR ? b.state : undefined;
   };
-  const REFUSED: Record<string, string> = {
-    psn: 'PlayStation a refusé ce jeton. Il expire vite : reconnecte-toi sur playstation.com, rouvre la page du jeton et recopie le nouveau.',
-    nintendo: 'Nintendo a refusé ce lien. Il ne sert qu’une fois et expire vite : rouvre la page de connexion depuis ici et recopie le lien du bouton rouge.',
-    quest: 'Meta a refusé ce jeton. Reconnecte-toi sur secure.oculus.com et recopie la valeur du cookie oc_ac_at.',
-    xbox: 'OpenXBL a refusé cette clé. Vérifie que tu l’as copiée en entier depuis xbl.io, ou crée-en une nouvelle.',
+  const REFUSED: Record<string, Msg> = {
+    psn: m('PlayStation a refusé ce jeton. Il expire vite : reconnecte-toi sur playstation.com, rouvre la page du jeton et recopie le nouveau.', 'PlayStation rejected this token. It expires fast: sign in again on playstation.com, reopen the token page and copy the new one.'),
+    nintendo: m('Nintendo a refusé ce lien. Il ne sert qu’une fois et expire vite : rouvre la page de connexion depuis ici et recopie le lien du bouton rouge.', 'Nintendo rejected this link. It works only once and expires fast: open the sign-in page again from here and copy the link of the red button.'),
+    quest: m('Meta a refusé ce jeton. Reconnecte-toi sur secure.oculus.com et recopie la valeur du cookie oc_ac_at.', 'Meta rejected this token. Sign in again on secure.oculus.com and copy the value of the oc_ac_at cookie.'),
+    xbox: m('OpenXBL a refusé cette clé. Vérifie que tu l’as copiée en entier depuis xbl.io, ou crée-en une nouvelle.', 'OpenXBL rejected this key. Check that you copied all of it from xbl.io, or create a new one.'),
   };
   /** Relie le compte et lance le premier import. */
   async function connectAccount(userId: number, provider: Provider, input: string, state: string | undefined): Promise<string> {
@@ -428,7 +435,7 @@ export function registerSync(app: Hono, ctx: Ctx): void {
     const provider = c.req.param('provider');
     if (!isProvider(provider) || provider === 'steam' || provider === 'epic') return fail(c, 404, 'fournisseur_inconnu');
     const source = ready(provider) ? ctx.accounts![provider]! : null;
-    if (!source) return fail(c, 503, `${provider}_unavailable`, 'Cet import n’est pas configuré sur ce serveur.');
+    if (!source) return fail(c, 503, `${provider}_unavailable`, m('Cet import n’est pas configuré sur ce serveur.', 'This import is not set up on this server.'));
     if (!source.begin) return fail(c, 404, 'sans_page_de_connexion');
     const { url, state } = source.begin();
     begun.set(`${viewerOf(c).userId}:${provider}`, { state, at: now() });
@@ -458,15 +465,15 @@ export function registerSync(app: Hono, ctx: Ctx): void {
   app.post('/api/links/:provider', async (c) => {
     const provider = c.req.param('provider');
     if (!isProvider(provider)) return fail(c, 404, 'fournisseur_inconnu');
-    if (!ready(provider) || !ctx.accounts?.[provider]) return fail(c, 503, `${provider}_unavailable`, `L’import ${PROVIDER_NAMES[provider]} n’est pas configuré sur ce serveur.`);
+    if (!ready(provider) || !ctx.accounts?.[provider]) return fail(c, 503, `${provider}_unavailable`, m(`L’import ${PROVIDER_NAMES[provider]} n’est pas configuré sur ce serveur.`, `The ${PROVIDER_NAMES[provider]} import is not set up on this server.`));
     const input = String((await body(c)).input ?? '').trim().slice(0, 8000);
     if (ctx.accounts[provider]!.redirectOnly) return fail(c, 400, `${provider}_refuse`, REFUSED[provider]);
-    if (!input) return fail(c, 400, `${provider}_refuse`, 'Colle d’abord ce que la page t’a donné.');
+    if (!input) return fail(c, 400, `${provider}_refuse`, m('Colle d’abord ce que la page t’a donné.', 'First paste what the page gave you.'));
     const me = viewerOf(c).userId;
     try {
       return c.json({ label: await connectAccount(me, provider, input, takeState(me, provider, true)) });
     } catch (err) {
-      if (err instanceof AccountAuthError) return fail(c, 400, `${provider}_refuse`, REFUSED[provider] ?? 'La liaison a été refusée.');
+      if (err instanceof AccountAuthError) return fail(c, 400, `${provider}_refuse`, REFUSED[provider] ?? m('La liaison a été refusée.', 'The link was rejected.'));
       if (err instanceof AccountUnavailableError) return fail(c, 503, `${provider}_unavailable`, syncErrorMessage(err, provider));
       throw err;
     }
@@ -480,12 +487,12 @@ export function registerSync(app: Hono, ctx: Ctx): void {
   app.post('/api/sync/:provider', async (c) => {
     const provider = c.req.param('provider');
     if (!isProvider(provider)) return fail(c, 404, 'fournisseur_inconnu');
-    if (!ready(provider)) return fail(c, 503, `${provider}_unavailable`, 'Cet import n’est pas configuré sur ce serveur.');
+    if (!ready(provider)) return fail(c, 503, `${provider}_unavailable`, m('Cet import n’est pas configuré sur ce serveur.', 'This import is not set up on this server.'));
     const me = viewerOf(c).userId;
     const running = sync.get(me, provider);
-    if (running?.state === 'running') return c.json(running);
+    if (running?.state === 'running') return c.json(shown(c, running));
     const link = linkOf(db, me, provider);
-    if (!link) return fail(c, 409, 'compte_non_relie', 'Relie d’abord ton compte.');
+    if (!link) return fail(c, 409, 'compte_non_relie', m('Relie d’abord ton compte.', 'Link your account first.'));
     let runner: Runner;
     if (provider === 'steam') runner = steamRunner(ctx);
     else if (provider !== 'epic') runner = accountRunner(ctx, provider, ctx.accounts![provider]!);
@@ -496,16 +503,16 @@ export function registerSync(app: Hono, ctx: Ctx): void {
       } catch (err) {
         if (!(err instanceof EpicAuthError) && !(err instanceof EpicUnavailableError)) throw err;
         const message = syncErrorMessage(err);
-        db.prepare('UPDATE links SET last_error = ? WHERE user_id = ? AND provider = ?').run(message, me, provider);
+        db.prepare('UPDATE links SET last_error = ? WHERE user_id = ? AND provider = ?').run(pack(message), me, provider);
         return err instanceof EpicAuthError ? fail(c, 409, 'epic_reconnect', message) : fail(c, 503, 'epic_unavailable', message);
       }
     }
-    return c.json(sync.start(me, provider, runner));
+    return c.json(shown(c, sync.start(me, provider, runner)));
   });
 
   app.get('/api/sync/:provider', (c) => {
     const provider = c.req.param('provider');
-    return c.json(isProvider(provider) ? sync.get(viewerOf(c).userId, provider) : null);
+    return c.json(isProvider(provider) ? shown(c, sync.get(viewerOf(c).userId, provider)) : null);
   });
 
   const pendingFor = (userId: number, id: number) => (db.prepare('SELECT * FROM import_pending WHERE id = ? AND user_id = ?').get(id, userId) as unknown as PendingRow | undefined) ?? null;
@@ -532,7 +539,7 @@ export function registerSync(app: Hono, ctx: Ctx): void {
       try {
         [game] = await ctx.igdb.byIds([igdbId]);
       } catch (err) {
-        if (err instanceof IgdbUnavailableError) return fail(c, 503, 'igdb_unavailable', 'La base de jeux ne répond pas. Réessaie dans un instant.');
+        if (err instanceof IgdbUnavailableError) return fail(c, 503, 'igdb_unavailable', m('La base de jeux ne répond pas. Réessaie dans un instant.', 'The game database is not responding. Try again in a moment.'));
         throw err;
       }
       if (!game) return fail(c, 404, 'jeu_inconnu');

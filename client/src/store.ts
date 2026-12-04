@@ -2,6 +2,12 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Api } from './api.ts';
 import { DEFAULT_FILTERS, type Filters, type Sort } from './libraryView.ts';
 import type { Entry } from './types.ts';
+import { msgs, tr } from './i18n.ts';
+
+const M = msgs(
+  { load: 'Impossible de charger ta bibliothèque. Recharge la page.', save: 'La modification n’a pas pu être enregistrée. Réessaie.', remove: 'Le jeu n’a pas pu être supprimé. Réessaie.' },
+  { load: 'Could not load your library. Reload the page.', save: 'The change could not be saved. Try again.', remove: 'The game could not be removed. Try again.' },
+);
 
 export type LibraryState = {
   library: Entry[];
@@ -34,7 +40,7 @@ export function createLibraryStore(api: Pick<Api, 'library' | 'patchEntry' | 'de
         try {
           set({ library: await api.library(), loaded: true });
         } catch {
-          set({ loaded: true, error: 'Impossible de charger ta bibliothèque. Recharge la page.' });
+          set({ loaded: true, error: tr(M).load });
         }
       },
       async update(id, patch) {
@@ -45,7 +51,7 @@ export function createLibraryStore(api: Pick<Api, 'library' | 'patchEntry' | 'de
           replace(await api.patchEntry(id, patch));
         } catch {
           replace(before);
-          set({ error: 'La modification n’a pas pu être enregistrée. Réessaie.' });
+          set({ error: tr(M).save });
         }
       },
       put(entry) {
@@ -58,7 +64,7 @@ export function createLibraryStore(api: Pick<Api, 'library' | 'patchEntry' | 'de
         try {
           await api.deleteEntry(id);
         } catch {
-          set({ library: before, error: 'Le jeu n’a pas pu être supprimé. Réessaie.' });
+          set({ library: before, error: tr(M).remove });
         }
       },
       setFilters: (patch) => set({ filters: { ...get().filters, ...patch } }),

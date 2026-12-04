@@ -1,4 +1,10 @@
 import type { AuthInfo } from './auth.ts';
+import { getLang, msgs, tr } from './i18n.ts';
+
+const M = msgs(
+  { network: 'Connexion impossible. Vérifie ton réseau.', error: (status: number) => `Erreur ${status}` },
+  { network: 'Could not connect. Check your network.', error: (status) => `Error ${status}` },
+);
 import type { Entry, IgdbGame, LinkInfo, Me, MemberSummary, Opinion, Pending, PickFilters, PickResult, PlatformId, Provider, Stats, SyncJob, Vocabulary } from './types.ts';
 
 export class ApiError extends Error {
@@ -17,18 +23,19 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     res = await fetch(path, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      // La langue choisie : le serveur y écrit ses messages.
+      headers: { 'accept-language': getLang(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'reseau', 'Connexion impossible. Vérifie ton réseau.');
+    throw new ApiError(0, 'reseau', tr(M).network);
   }
   const data = await res.json().catch(() => null);
   if (res.status === 401 && data?.loginUrl) {
     // session expirée : on repasse par la connexion
     location.href = data.loginUrl;
   }
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? 'erreur', data?.message ?? `Erreur ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? 'erreur', data?.message ?? tr(M).error(res.status));
   return data as T;
 }
 

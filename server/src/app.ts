@@ -3,6 +3,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import type { DatabaseSync } from 'node:sqlite';
 import { avatarUrl } from 'limperiam-auth-client';
 import { authGuard, viewerOf, type AuthResolver } from './auth.ts';
+import { langOf, m, say, type Msg } from './i18n.ts';
 import type { LocalAuth } from './local.ts';
 import type { Member, MembersResolver } from './members.ts';
 import { registerGames } from './games.ts';
@@ -51,7 +52,7 @@ export type Ctx = Required<Pick<AppOptions, 'db' | 'now' | 'random'>> & Pick<App
   sync?: SyncApi;
 };
 
-export const fail = (c: Context, status: 400 | 403 | 404 | 409 | 429 | 503, error: string, message?: string) => c.json({ error, message: message ?? error }, status);
+export const fail = (c: Context, status: 400 | 403 | 404 | 409 | 429 | 503, error: string, message?: Msg | string) => c.json({ error, message: message ? say(message, langOf(c)) : error }, status);
 
 export async function body(c: Context): Promise<Record<string, unknown>> {
   try {
@@ -146,7 +147,7 @@ export function createApp(opts: AppOptions): Hono {
   // Les membres de l'app, avec la taille de leur bibliothèque.
   app.get('/api/members', async (c) => {
     const g = await group(c);
-    if (!g) return fail(c, 503, 'identite_indisponible', 'La liste des membres est indisponible pour le moment.');
+    if (!g) return fail(c, 503, 'identite_indisponible', m('La liste des membres est indisponible pour le moment.', 'The member list is unavailable right now.'));
     const rows = db.prepare('SELECT user_id AS userId, COUNT(*) AS games, COUNT(rating) AS rated, AVG(rating) AS averageRating FROM entries GROUP BY user_id').all() as { userId: number; games: number; rated: number; averageRating: number | null }[];
     const counts = new Map(rows.map((r) => [r.userId, r]));
     const out: MemberSummary[] = [...g.values()].map((m) => {

@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { getCookie } from 'hono/cookie';
+import { langOf, m, say, type Lang } from './i18n.ts';
 import { AuthUnavailableError, fetchSession, loginUrl, logoutUrl, SESSION_COOKIE } from 'limperiam-auth-client';
 
 export interface Viewer {
@@ -64,8 +65,8 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 }
 
-function page(title: string, body: string): string {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Ludorr</title>
+function page(lang: Lang, title: string, body: string): string {
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} — Ludorr</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;color:#e9e6df;text-align:center;background:#121113}main{padding:32px;max-width:420px}h1{font-size:1.6rem;margin:0 0 12px}p{color:#a39f97;line-height:1.5;margin:0}button,a.btn{display:inline-block;margin-top:28px;padding:10px 20px;border:0;border-radius:10px;background:#e9e6df;color:#121113;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}</style></head>
 <body><main>${body}</main></body></html>`;
 }
@@ -90,6 +91,7 @@ export function authGuard({ resolve, publicOrigin, logoutHref, pagesPublic }: Gu
     const isApi = c.req.path.startsWith('/api/');
     if (pagesPublic && !isApi) return next();
     const state = await resolve(c);
+    const lang = langOf(c);
     if (state.status === 'ok') {
       c.set('viewer' as never, state.viewer as never);
       return next();
@@ -99,15 +101,16 @@ export function authGuard({ resolve, publicOrigin, logoutHref, pagesPublic }: Gu
     const login = pagesPublic ? null : safeLoginUrl(`${origin}${path}`);
     if (state.status === 'signedOut') {
       if (isApi) return c.json({ error: 'non connecté', loginUrl: login }, 401);
-      return login ? c.redirect(login, 302) : c.html(page('Connexion', '<h1>Connexion requise</h1><p>Le service de connexion n’est pas configuré (AUTH_PUBLIC_URL).</p>'), 500);
+      return login ? c.redirect(login, 302) : c.html(page(lang, say(m('Connexion', 'Sign in'), lang), say(m('<h1>Connexion requise</h1><p>Le service de connexion n’est pas configuré (AUTH_PUBLIC_URL).</p>', '<h1>Sign-in required</h1><p>The sign-in service is not configured (AUTH_PUBLIC_URL).</p>'), lang)), 500);
     }
     if (state.status === 'noAccess') {
       if (isApi) return c.json({ error: 'accès refusé' }, 403);
-      const logout = logoutHref ? `<form method="post" action="${escapeHtml(logoutHref)}"><button>Changer de compte</button></form>` : '';
-      return c.html(page('Accès refusé', `<h1>Pas d’accès, ${escapeHtml(state.pseudo)}</h1><p>Ton compte n’a pas accès à Ludorr. Demande à l’admin d’ouvrir l’application à ton groupe.</p>${logout}`), 403);
+      const logout = logoutHref ? `<form method="post" action="${escapeHtml(logoutHref)}"><button>${say(m('Changer de compte', 'Switch account'), lang)}</button></form>` : '';
+      const who = escapeHtml(state.pseudo);
+      return c.html(page(lang, say(m('Accès refusé', 'Access denied'), lang), say(m(`<h1>Pas d’accès, ${who}</h1><p>Ton compte n’a pas accès à Ludorr. Demande à l’admin d’ouvrir l’application à ton groupe.</p>`, `<h1>No access, ${who}</h1><p>Your account does not have access to Ludorr. Ask the admin to open the app to your group.</p>`), lang) + logout), 403);
     }
     if (isApi) return c.json({ error: 'service de connexion indisponible' }, 503);
-    return c.html(page('Indisponible', '<h1>Connexion indisponible</h1><p>Le service d’identité ne répond pas. Réessaie dans un instant.</p><a class="btn" href="">Réessayer</a>'), 503);
+    return c.html(page(lang, say(m('Indisponible', 'Unavailable'), lang), say(m('<h1>Connexion indisponible</h1><p>Le service d’identité ne répond pas. Réessaie dans un instant.</p><a class="btn" href="">Réessayer</a>', '<h1>Sign-in unavailable</h1><p>The identity service is not responding. Try again in a moment.</p><a class="btn" href="">Try again</a>'), lang)), 503);
   };
 }
 

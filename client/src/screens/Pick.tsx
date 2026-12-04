@@ -5,18 +5,53 @@ import { ownershipsInOrder } from '../libraryView.ts';
 import { PlatformBadge } from '../components/PlatformBadge.tsx';
 import { formatPlaytime, formatRating, genreLabel, modeLabel, platformOf, themeLabel, yearOf } from '../labels.ts';
 import { playtime } from '../libraryView.ts';
+import { msgs, tr } from '../i18n.ts';
 import { useMe } from '../state.ts';
 import type { PickFilters, PickResult, Vocabulary } from '../types.ts';
 
-const EXAMPLES = ['Un jeu de simulation récent que je n’ai jamais joué', 'Un truc multijoueur', 'Un RPG que j’ai adoré', 'Un jeu d’horreur en coop'];
-const FILTER_NAMES: Record<keyof PickFilters, string> = {
-  genres: 'le genre', themes: 'le thème', modes: 'le mode de jeu', platforms: 'la plateforme', played: '« joué ou non »', rated: '« noté ou non »', minRating: 'la note minimale',
-  releasedAfter: 'la date de sortie', releasedBefore: 'la date de sortie', stillOwned: '« que je possède encore »', maxPlaytimeMinutes: 'le temps de jeu', text: 'le mot cherché',
-};
+const M = msgs(
+  {
+    examples: ['Un jeu de simulation récent que je n’ai jamais joué', 'Un truc multijoueur', 'Un RPG que j’ai adoré', 'Un jeu d’horreur en coop'].join('|'),
+    nameGenre: 'le genre', nameTheme: 'le thème', nameMode: 'le mode de jeu', namePlatform: 'la plateforme', namePlayed: '« joué ou non »', nameRated: '« noté ou non »',
+    nameMinRating: 'la note minimale', nameRelease: 'la date de sortie', nameStillOwned: '« que je possède encore »', namePlaytime: 'le temps de jeu', nameText: 'le mot cherché',
+    neverPlayed: 'Jamais joué', alreadyPlayed: 'Déjà joué', alreadyRated: 'Déjà noté', notRatedYet: 'Pas encore noté', evenGone: 'Même si je ne l’ai plus',
+    ratedAtLeast: (rating: string) => `Noté ${rating} ou plus`, releasedAfter: (year: string) => `Sorti après ${year}`, releasedBefore: (year: string) => `Sorti avant ${year}`,
+    lessThan: (time: string) => `Moins de ${time} de jeu`, quoted: (text: string) => `« ${text} »`,
+    failed: 'La pioche a échoué. Réessaie.', ask: 'De quoi as-tu envie ?', searching: 'Je cherche', find: 'Trouver un jeu', surprise: 'Surprends-moi',
+    keywordsNote: 'Sans assistant configuré, la phrase est comprise par mots-clés : « multijoueur », « récent », « jamais joué », un genre, une plateforme.',
+    understood: 'J’ai compris :', noCriteria: 'Aucun critère : je pioche dans toute ta bibliothèque.', removeCriterion: (label: string) => `Retirer le critère ${label}`,
+    byKeywords: '(compris par mots-clés, l’assistant n’a pas répondu)', adjust: 'Ajuster les critères', genres: 'Genres', mode: 'Mode de jeu', platforms: 'Plateformes', playedQ: 'Déjà joué ?',
+    youNever: 'Tu n’y as jamais joué.', youPlayedFor: (time: string) => `Tu y as joué ${time}.`, youPlayed: 'Tu y as déjà joué.',
+    another: 'Un autre', seeSheet: 'Voir la fiche', matches: (n: number) => (n === 1 ? 'C’est le seul jeu qui correspond.' : `${n} jeux correspondent.`),
+    seenAll: (n: number) => `Tu as fait le tour des ${n} jeux qui correspondent.`, restart: 'Recommencer', noMatch: 'Aucun jeu de ta bibliothèque ne correspond.',
+    includeGone: 'Inclure les jeux que je n’ai plus', removeFilter: (name: string) => `Retirer ${name}`,
+  },
+  {
+    examples: ['A recent simulation game I’ve never played', 'Something multiplayer', 'An RPG I loved', 'A co-op horror game'].join('|'),
+    nameGenre: 'the genre', nameTheme: 'the theme', nameMode: 'the game mode', namePlatform: 'the platform', namePlayed: '“played or not”', nameRated: '“rated or not”',
+    nameMinRating: 'the minimum score', nameRelease: 'the release date', nameStillOwned: '“that I still own”', namePlaytime: 'the playtime', nameText: 'the search word',
+    neverPlayed: 'Never played', alreadyPlayed: 'Already played', alreadyRated: 'Already rated', notRatedYet: 'Not rated yet', evenGone: 'Even if I no longer own it',
+    ratedAtLeast: (rating) => `Rated ${rating} or higher`, releasedAfter: (year) => `Released after ${year}`, releasedBefore: (year) => `Released before ${year}`,
+    lessThan: (time) => `Less than ${time} played`, quoted: (text) => `“${text}”`,
+    failed: 'The draw failed. Try again.', ask: 'What are you in the mood for?', searching: 'Searching', find: 'Find a game', surprise: 'Surprise me',
+    keywordsNote: 'With no assistant set up, your sentence is read by keywords: “multiplayer”, “recent”, “never played”, a genre, a platform.',
+    understood: 'I understood:', noCriteria: 'No criteria: I’m drawing from your whole library.', removeCriterion: (label) => `Remove the criterion ${label}`,
+    byKeywords: '(read by keywords, the assistant didn’t answer)', adjust: 'Adjust the criteria', genres: 'Genres', mode: 'Game mode', platforms: 'Platforms', playedQ: 'Already played?',
+    youNever: 'You’ve never played it.', youPlayedFor: (time) => `You’ve played it for ${time}.`, youPlayed: 'You’ve already played it.',
+    another: 'Another one', seeSheet: 'View the game page', matches: (n) => (n === 1 ? 'It’s the only game that matches.' : `${n} games match.`),
+    seenAll: (n) => (n === 1 ? 'You’ve seen the only game that matches.' : `You’ve been through all ${n} games that match.`), restart: 'Start over', noMatch: 'No game in your library matches.',
+    includeGone: 'Include games I no longer own', removeFilter: (name) => `Remove ${name}`,
+  },
+);
+type T = typeof M.fr;
+const filterNames = (t: T): Record<keyof PickFilters, string> => ({
+  genres: t.nameGenre, themes: t.nameTheme, modes: t.nameMode, platforms: t.namePlatform, played: t.namePlayed, rated: t.nameRated, minRating: t.nameMinRating,
+  releasedAfter: t.nameRelease, releasedBefore: t.nameRelease, stillOwned: t.nameStillOwned, maxPlaytimeMinutes: t.namePlaytime, text: t.nameText,
+});
 
 type Chip = { key: string; label: string; without: PickFilters };
 /** Une pastille par critère compris, avec les filtres qu'on obtient en la retirant. */
-function chipsOf(f: PickFilters): Chip[] {
+function chipsOf(f: PickFilters, t: T): Chip[] {
   const out: Chip[] = [];
   const list = <K extends 'genres' | 'themes' | 'modes' | 'platforms'>(k: K, label: (v: string) => string) => {
     for (const v of (f[k] ?? []) as string[]) {
@@ -29,16 +64,16 @@ function chipsOf(f: PickFilters): Chip[] {
   list('modes', modeLabel);
   list('platforms', (p) => platformOf(p as never).short);
   const one = (k: keyof PickFilters, label: string) => out.push({ key: k, label, without: { ...f, [k]: undefined } });
-  if (f.played === 'never') one('played', 'Jamais joué');
-  if (f.played === 'played') one('played', 'Déjà joué');
-  if (f.rated === true) one('rated', 'Déjà noté');
-  if (f.rated === false) one('rated', 'Pas encore noté');
-  if (f.minRating !== undefined) one('minRating', `Noté ${formatRating(f.minRating)} ou plus`);
-  if (f.releasedAfter) one('releasedAfter', `Sorti après ${f.releasedAfter.slice(0, 4)}`);
-  if (f.releasedBefore) one('releasedBefore', `Sorti avant ${f.releasedBefore.slice(0, 4)}`);
-  if (f.maxPlaytimeMinutes !== undefined) one('maxPlaytimeMinutes', `Moins de ${formatPlaytime(f.maxPlaytimeMinutes)} de jeu`);
-  if (f.text) one('text', `« ${f.text} »`);
-  if (f.stillOwned === false) one('stillOwned', 'Même si je ne l’ai plus');
+  if (f.played === 'never') one('played', t.neverPlayed);
+  if (f.played === 'played') one('played', t.alreadyPlayed);
+  if (f.rated === true) one('rated', t.alreadyRated);
+  if (f.rated === false) one('rated', t.notRatedYet);
+  if (f.minRating !== undefined) one('minRating', t.ratedAtLeast(formatRating(f.minRating)));
+  if (f.releasedAfter) one('releasedAfter', t.releasedAfter(f.releasedAfter.slice(0, 4)));
+  if (f.releasedBefore) one('releasedBefore', t.releasedBefore(f.releasedBefore.slice(0, 4)));
+  if (f.maxPlaytimeMinutes !== undefined) one('maxPlaytimeMinutes', t.lessThan(formatPlaytime(f.maxPlaytimeMinutes)));
+  if (f.text) one('text', t.quoted(f.text));
+  if (f.stillOwned === false) one('stillOwned', t.evenGone);
   return out;
 }
 
@@ -48,6 +83,7 @@ const toggle = <T,>(list: T[] | undefined, v: T): T[] | undefined => {
 };
 
 export function Pick() {
+  const t = tr(M);
   const me = useMe();
   const [sentence, setSentence] = useState('');
   const [result, setResult] = useState<PickResult | null>(null);
@@ -65,7 +101,7 @@ export function Pick() {
       setResult(res);
       setSeen(res.entry ? [...exclude, res.entry.id] : exclude);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'La pioche a échoué. Réessaie.');
+      setError(err instanceof ApiError ? err.message : t.failed);
     } finally {
       setBusy(false);
     }
@@ -74,49 +110,49 @@ export function Pick() {
   const withFilters = (filters: PickFilters) => void run({ filters });
   const f = result?.filters ?? {};
   const e = result?.entry ?? null;
-  const chips = result ? chipsOf(f) : [];
+  const chips = result ? chipsOf(f, t) : [];
 
   return (
     <div className="pick">
       <form className="pick-form" onSubmit={(ev) => { ev.preventDefault(); ask(sentence); }}>
-        <label className="sr" htmlFor="pick-q">De quoi as-tu envie ?</label>
-        <input id="pick-q" className="field pick-input" placeholder="De quoi as-tu envie ?" value={sentence} onChange={(ev) => setSentence(ev.target.value)} maxLength={300} autoComplete="off" />
-        <button type="submit" className="btn" disabled={busy || !sentence.trim()}>{busy ? 'Je cherche' : 'Trouver un jeu'}</button>
+        <label className="sr" htmlFor="pick-q">{t.ask}</label>
+        <input id="pick-q" className="field pick-input" placeholder={t.ask} value={sentence} onChange={(ev) => setSentence(ev.target.value)} maxLength={300} autoComplete="off" />
+        <button type="submit" className="btn" disabled={busy || !sentence.trim()}>{busy ? t.searching : t.find}</button>
       </form>
       {!result && (
         <div className="chips">
-          {EXAMPLES.map((x) => <button key={x} type="button" className="chip" onClick={() => ask(x)}>{x}</button>)}
-          <button type="button" className="chip" onClick={() => withFilters({})}>Surprends-moi</button>
+          {t.examples.split('|').map((x) => <button key={x} type="button" className="chip" onClick={() => ask(x)}>{x}</button>)}
+          <button type="button" className="chip" onClick={() => withFilters({})}>{t.surprise}</button>
         </div>
       )}
-      {!me.features.llm && !result && <p className="note">Sans assistant configuré, la phrase est comprise par mots-clés : « multijoueur », « récent », « jamais joué », un genre, une plateforme.</p>}
+      {!me.features.llm && !result && <p className="note">{t.keywordsNote}</p>}
       {error && <p className="note" role="alert">{error}</p>}
 
       {result && (
         <>
           <div className="pick-understood">
-            <span className="muted">{chips.length ? 'J’ai compris :' : 'Aucun critère : je pioche dans toute ta bibliothèque.'}</span>
+            <span className="muted">{chips.length ? t.understood : t.noCriteria}</span>
             {chips.map((c) => (
-              <button key={c.key} type="button" className="chip chip-x" aria-pressed="true" onClick={() => withFilters(c.without)} aria-label={`Retirer le critère ${c.label}`}>{c.label}<span aria-hidden="true">×</span></button>
+              <button key={c.key} type="button" className="chip chip-x" aria-pressed="true" onClick={() => withFilters(c.without)} aria-label={t.removeCriterion(c.label)}>{c.label}<span aria-hidden="true">×</span></button>
             ))}
-            {result.source === 'keywords' && me.features.llm && <span className="muted">(compris par mots-clés, l’assistant n’a pas répondu)</span>}
+            {result.source === 'keywords' && me.features.llm && <span className="muted">{t.byKeywords}</span>}
           </div>
 
           {vocab && (
             <details className="pick-adjust">
-              <summary className="link">Ajuster les critères</summary>
+              <summary className="link">{t.adjust}</summary>
               <div className="more-panel-static">
-                <p className="more-title">Genres</p>
+                <p className="more-title">{t.genres}</p>
                 <div className="chips">{vocab.genres.map((g) => <button key={g} type="button" className="chip" aria-pressed={!!f.genres?.includes(g)} onClick={() => withFilters({ ...f, genres: toggle(f.genres, g) })}>{genreLabel(g)}</button>)}</div>
-                <p className="more-title">Mode de jeu</p>
+                <p className="more-title">{t.mode}</p>
                 <div className="chips">{['Single player', 'Multiplayer', 'Co-operative', 'Split screen'].map((m) => <button key={m} type="button" className="chip" aria-pressed={!!f.modes?.includes(m)} onClick={() => withFilters({ ...f, modes: toggle(f.modes, m) })}>{modeLabel(m)}</button>)}</div>
-                <p className="more-title">Plateformes</p>
+                <p className="more-title">{t.platforms}</p>
                 <div className="chips">{vocab.platforms.map((p) => <button key={p} type="button" className="chip" aria-pressed={!!f.platforms?.includes(p)} onClick={() => withFilters({ ...f, platforms: toggle(f.platforms, p) })}>{platformOf(p).short}</button>)}</div>
-                <p className="more-title">Déjà joué ?</p>
+                <p className="more-title">{t.playedQ}</p>
                 <div className="chips">
-                  <button type="button" className="chip" aria-pressed={f.played === 'never'} onClick={() => withFilters({ ...f, played: f.played === 'never' ? undefined : 'never' })}>Jamais joué</button>
-                  <button type="button" className="chip" aria-pressed={f.played === 'played'} onClick={() => withFilters({ ...f, played: f.played === 'played' ? undefined : 'played' })}>Déjà joué</button>
-                  <button type="button" className="chip" aria-pressed={f.stillOwned === false} onClick={() => withFilters({ ...f, stillOwned: f.stillOwned === false ? undefined : false })}>Même si je ne l’ai plus</button>
+                  <button type="button" className="chip" aria-pressed={f.played === 'never'} onClick={() => withFilters({ ...f, played: f.played === 'never' ? undefined : 'never' })}>{t.neverPlayed}</button>
+                  <button type="button" className="chip" aria-pressed={f.played === 'played'} onClick={() => withFilters({ ...f, played: f.played === 'played' ? undefined : 'played' })}>{t.alreadyPlayed}</button>
+                  <button type="button" className="chip" aria-pressed={f.stillOwned === false} onClick={() => withFilters({ ...f, stillOwned: f.stillOwned === false ? undefined : false })}>{t.evenGone}</button>
                 </div>
               </div>
             </details>
@@ -133,23 +169,23 @@ export function Pick() {
                 <p className="muted">{[yearOf(e.game.releaseDate), ...e.game.genres.map(genreLabel)].filter(Boolean).join(', ')}</p>
                 {e.game.modes.length > 0 && <p className="muted">{e.game.modes.map(modeLabel).join(', ')}</p>}
                 <p className="card-badges">{ownershipsInOrder(e).map((o) => <PlatformBadge key={o.platform} id={o.platform} gone={!o.stillOwned} />)}</p>
-                <p>{e.neverPlayed ? 'Tu n’y as jamais joué.' : playtime(e) > 0 ? `Tu y as joué ${formatPlaytime(playtime(e))}.` : 'Tu y as déjà joué.'}</p>
+                <p>{e.neverPlayed ? t.youNever : playtime(e) > 0 ? t.youPlayedFor(formatPlaytime(playtime(e))) : t.youPlayed}</p>
                 <div className="pick-actions">
-                  <button type="button" className="btn" disabled={busy} onClick={() => void run({ filters: f }, seen)}>Un autre</button>
-                  <a className="btn btn-quiet" href={`#/jeu/${e.id}`}>Voir la fiche</a>
+                  <button type="button" className="btn" disabled={busy} onClick={() => void run({ filters: f }, seen)}>{t.another}</button>
+                  <a className="btn btn-quiet" href={`#/jeu/${e.id}`}>{t.seeSheet}</a>
                 </div>
-                <p className="muted">{result.candidates === 1 ? 'C’est le seul jeu qui correspond.' : `${result.candidates} jeux correspondent.`}</p>
+                <p className="muted">{t.matches(result.candidates)}</p>
               </div>
             </article>
           ) : result.candidates > 0 ? (
             <div className="empty">
-              <p>Tu as fait le tour des {result.candidates} jeux qui correspondent.</p>
-              <button type="button" className="btn" onClick={() => void run({ filters: f })}>Recommencer</button>
+              <p>{t.seenAll(result.candidates)}</p>
+              <button type="button" className="btn" onClick={() => void run({ filters: f })}>{t.restart}</button>
             </div>
           ) : (
             <div className="empty">
-              <p>Aucun jeu de ta bibliothèque ne correspond.</p>
-              {result.loosen && <button type="button" className="btn" onClick={() => withFilters({ ...f, [result.loosen!]: result.loosen === 'stillOwned' ? false : undefined })}>{result.loosen === 'stillOwned' ? 'Inclure les jeux que je n’ai plus' : `Retirer ${FILTER_NAMES[result.loosen]}`}</button>}
+              <p>{t.noMatch}</p>
+              {result.loosen && <button type="button" className="btn" onClick={() => withFilters({ ...f, [result.loosen!]: result.loosen === 'stillOwned' ? false : undefined })}>{result.loosen === 'stillOwned' ? t.includeGone : t.removeFilter(filterNames(t)[result.loosen])}</button>}
             </div>
           )}
         </>

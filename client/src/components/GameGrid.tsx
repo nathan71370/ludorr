@@ -1,3 +1,4 @@
+import { msgs, tr } from '../i18n.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatRating } from '../labels.ts';
 import type { Entry } from '../types.ts';
@@ -20,6 +21,11 @@ function scroller(el: HTMLElement | null): HTMLElement | Window {
  * Grille de jaquettes. Seules les rangées visibles (plus une marge) sont dans la page,
  * pour rester fluide avec des milliers de jeux.
  */
+const M = msgs(
+  { rated: (r: string) => `Noté ${r} sur 10`, unrated: 'Joué, pas encore noté' },
+  { rated: (r) => `Scored ${r} out of 10`, unrated: 'Played, not scored yet' },
+);
+
 export function GameGrid({ entries, href }: { entries: Entry[]; href: (e: Entry) => string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -69,8 +75,8 @@ export function GameGrid({ entries, href }: { entries: Entry[]; href: (e: Entry)
           >
             <span className="card-art">
               <Cover game={e.game} />
-              {e.rating !== null && <span className="sticker" aria-label={`Noté ${formatRating(e.rating)} sur 10`}>{formatRating(e.rating)}</span>}
-              {e.rating === null && e.played && <span className="dot" title="Joué, pas encore noté" />}
+              {e.rating !== null && <span className="sticker" aria-label={tr(M).rated(formatRating(e.rating))}>{formatRating(e.rating)}</span>}
+              {e.rating === null && e.played && <span className="dot" title={tr(M).unrated} />}
               <PlatformStack entry={e} />
             </span>
             <span className="card-name">{e.game.name}</span>

@@ -1,7 +1,13 @@
+import { msgs, tr } from '../i18n.ts';
 import { platformOf } from '../labels.ts';
 import { ownershipsInOrder } from '../libraryView.ts';
 import type { Entry, PlatformId } from '../types.ts';
 import { LOGOS } from './platformLogos.ts';
+
+const M = msgs(
+  { gone: (name: string) => `${name} (je ne l’ai plus)`, on: (names: string) => `Sur ${names}` },
+  { gone: (name) => `${name} (no longer owned)`, on: (names) => `On ${names}` },
+);
 
 /** Le logo seul, dans sa couleur. `size` : hauteur d'un logo carré ; les logos en toutes lettres sont plus bas et plus larges. */
 export function PlatformLogo({ id, size = 14 }: { id: PlatformId; size?: number }) {
@@ -24,7 +30,7 @@ export function PlatformLogo({ id, size = 14 }: { id: PlatformId; size?: number 
 export function PlatformMark({ id, gone, flat }: { id: PlatformId; gone?: boolean; flat?: boolean }) {
   const p = platformOf(id);
   return (
-    <span className={`mark${gone ? ' mark-gone' : ''}${flat ? ' mark-flat' : ''}`} title={gone ? `${p.name} (je ne l’ai plus)` : p.name}>
+    <span className={`mark${gone ? ' mark-gone' : ''}${flat ? ' mark-flat' : ''}`} title={gone ? tr(M).gone(p.name) : p.name}>
       <PlatformLogo id={id} size={flat ? 13 : 15} />
       {!flat && LOGOS[id].tag && <b style={{ color: LOGOS[id].color }}>{LOGOS[id].tag}</b>}
     </span>
@@ -39,7 +45,7 @@ export function PlatformStack({ entry, max = 4 }: { entry: Entry; max?: number }
   if (!all.length) return null;
   const shown = all.length > max ? all.slice(0, max - 1) : all;
   return (
-    <span className="marks" aria-label={`Sur ${all.map((o) => platformOf(o.platform).name).join(', ')}`}>
+    <span className="marks" aria-label={tr(M).on(all.map((o) => platformOf(o.platform).name).join(', '))}>
       {shown.map((o) => <PlatformMark key={o.platform} id={o.platform} gone={!o.stillOwned} />)}
       {all.length > shown.length && <span className="mark mark-more"><b>+{all.length - shown.length}</b></span>}
     </span>
@@ -50,7 +56,7 @@ export function PlatformStack({ entry, max = 4 }: { entry: Entry; max?: number }
 export function PlatformBadge({ id, gone }: { id: PlatformId; gone?: boolean }) {
   const p = platformOf(id);
   return (
-    <span className={`badge${gone ? ' badge-gone' : ''}`} title={gone ? `${p.name} (je ne l’ai plus)` : p.name}>
+    <span className={`badge${gone ? ' badge-gone' : ''}`} title={gone ? tr(M).gone(p.name) : p.name}>
       <PlatformMark id={id} gone={gone} flat />
       <span>{p.name}</span>
     </span>

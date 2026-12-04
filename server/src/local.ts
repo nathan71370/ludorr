@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Context, Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { AuthResolver, Viewer } from './auth.ts';
+import { langOf, m, say, type Msg } from './i18n.ts';
 import type { MembersResolver } from './members.ts';
 
 /** Comptes tenus par Ludorr lui-même (`AUTH_MODE=local`) : pseudo, mot de passe, invitations. */
@@ -85,7 +86,7 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
   /** Échecs de connexion par pseudo, en mémoire : un redémarrage les oublie. */
   const failures = new Map<string, { count: number; until: number }>();
 
-  const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 429, error: string, message: string) => c.json({ error, message }, status);
+  const fail = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 429, error: string, message: Msg) => c.json({ error, message: say(message, langOf(c)) }, status);
   const json = async (c: Context): Promise<Record<string, unknown>> => {
     try {
       const b: unknown = await c.req.json();
@@ -95,7 +96,9 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
     }
   };
   const passwordOk = (p: unknown): p is string => typeof p === 'string' && p.length >= 8 && p.length <= 200;
-  const SHORT = 'Le mot de passe doit faire au moins 8 caractères.';
+  const SHORT = m('Le mot de passe doit faire au moins 8 caractères.', 'The password must be at least 8 characters long.');
+  const INVITE = m('Il faut un lien d’invitation valable pour créer un compte.', 'You need a valid invite link to create an account.');
+  const TAKEN = m('Ce pseudo est déjà pris.', 'This username is already taken.');
 
   return {
     resolver: async (c) => {
@@ -129,7 +132,7 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
         const invite = liveInvite(b.invite);
         if (invite?.for_user) {
           const hash = await hashPassword(b.password);
-          if (!liveInvite(b.invite)) return fail(c, 403, 'invitation_requise', 'Ce lien n’est plus valable.');
+          if (!liveInvite(b.invite)) return fail(c, 403, 'invitation_requise', m('Ce lien n’est plus valable.', 'This link is no longer valid.'));
           db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, invite.for_user);
           db.prepare('DELETE FROM sessions WHERE user_id = ?').run(invite.for_user);
           db.prepare('UPDATE invites SET used_at = ? WHERE token_hash = ?').run(now(), invite.token_hash);
@@ -137,14 +140,14 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
           return c.json({ ok: true });
         }
         const pseudo = typeof b.pseudo === 'string' ? b.pseudo.trim().replace(/\s+/g, ' ') : '';
-        if (pseudo.length < 2 || pseudo.length > 24) return fail(c, 400, 'pseudo_invalide', 'Le pseudo doit faire entre 2 et 24 caractères.');
-        if (!invite && countUsers() > 0) return fail(c, 403, 'invitation_requise', 'Il faut un lien d’invitation valable pour créer un compte.');
-        if (userByPseudo(pseudo)) return fail(c, 409, 'pseudo_pris', 'Ce pseudo est déjà pris.');
+        if (pseudo.length < 2 || pseudo.length > 24) return fail(c, 400, 'pseudo_invalide', m('Le pseudo doit faire entre 2 et 24 caractères.', 'The username must be 2 to 24 characters long.'));
+        if (!invite && countUsers() > 0) return fail(c, 403, 'invitation_requise', INVITE);
+        if (userByPseudo(pseudo)) return fail(c, 409, 'pseudo_pris', TAKEN);
         const hash = await hashPassword(b.password);
         // Le hachage a rendu la main : on revérifie tout avant d'écrire, d'un seul tenant.
         const first = countUsers() === 0;
-        if (!first && !liveInvite(b.invite)) return fail(c, 403, 'invitation_requise', 'Il faut un lien d’invitation valable pour créer un compte.');
-        if (userByPseudo(pseudo)) return fail(c, 409, 'pseudo_pris', 'Ce pseudo est déjà pris.');
+        if (!first && !liveInvite(b.invite)) return fail(c, 403, 'invitation_requise', INVITE);
+        if (userByPseudo(pseudo)) return fail(c, 409, 'pseudo_pris', TAKEN);
         const { lastInsertRowid } = db.prepare('INSERT INTO users (pseudo, password_hash, is_admin, created_at) VALUES (?, ?, ?, ?)').run(pseudo, hash, first ? 1 : 0, now());
         if (invite) db.prepare('UPDATE invites SET used_at = ? WHERE token_hash = ?').run(now(), invite.token_hash);
         open(c, Number(lastInsertRowid));
@@ -157,13 +160,13 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
         const password = typeof b.password === 'string' ? b.password.slice(0, 200) : '';
         const key = pseudo.toLowerCase();
         const f = failures.get(key);
-        if (f && f.count >= MAX_FAILURES && f.until > now()) return fail(c, 429, 'trop_d_essais', 'Trop d’essais. Réessaie dans un quart d’heure.');
+        if (f && f.count >= MAX_FAILURES && f.until > now()) return fail(c, 429, 'trop_d_essais', m('Trop d’essais. Réessaie dans un quart d’heure.', 'Too many attempts. Try again in fifteen minutes.'));
         const u = userByPseudo(pseudo);
         if (!(await checkPassword(password, u?.password_hash ?? DUMMY)) || !u) {
           const live = f && f.until > now() ? f.count : 0;
           if (failures.size > 10_000) failures.clear();
           failures.set(key, { count: live + 1, until: now() + LOCK_MS });
-          return fail(c, 401, 'identifiants', 'Pseudo ou mot de passe incorrect.');
+          return fail(c, 401, 'identifiants', m('Pseudo ou mot de passe incorrect.', 'Wrong username or password.'));
         }
         failures.delete(key);
         open(c, u.id);
@@ -182,11 +185,11 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
       // Sans userId : invitation à rejoindre. Avec : lien pour que ce membre choisisse un nouveau mot de passe.
       app.post('/api/auth/invites', async (c) => {
         const me = viewerOf(c);
-        if (!me.isAdmin) return fail(c, 403, 'admin_requis', 'Seul un admin peut inviter.');
+        if (!me.isAdmin) return fail(c, 403, 'admin_requis', m('Seul un admin peut inviter.', 'Only an admin can invite.'));
         const b = await json(c);
         let forUser: number | null = null;
         if (b.userId !== undefined && b.userId !== null) {
-          if (typeof b.userId !== 'number' || !userById(b.userId)) return fail(c, 404, 'membre_inconnu', 'Ce membre n’existe pas.');
+          if (typeof b.userId !== 'number' || !userById(b.userId)) return fail(c, 404, 'membre_inconnu', m('Ce membre n’existe pas.', 'This member does not exist.'));
           forUser = b.userId;
         }
         db.prepare('DELETE FROM invites WHERE expires_at <= ?').run(now());
@@ -199,7 +202,7 @@ export function createLocalAuth({ db, now = () => Date.now() }: { db: DatabaseSy
       app.post('/api/auth/password', async (c) => {
         const me = userById(viewerOf(c).userId)!;
         const b = await json(c);
-        if (typeof b.current !== 'string' || !(await checkPassword(b.current.slice(0, 200), me.password_hash))) return fail(c, 403, 'mot_de_passe_actuel', 'Le mot de passe actuel n’est pas le bon.');
+        if (typeof b.current !== 'string' || !(await checkPassword(b.current.slice(0, 200), me.password_hash))) return fail(c, 403, 'mot_de_passe_actuel', m('Le mot de passe actuel n’est pas le bon.', 'The current password is wrong.'));
         if (!passwordOk(b.next)) return fail(c, 400, 'mot_de_passe_court', SHORT);
         db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(await hashPassword(b.next), me.id);
         db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(me.id, sha(getCookie(c, SESSION_COOKIE) ?? ''));

@@ -50,6 +50,6 @@ import { Donut } from './components/charts/Charts.tsx';
 test('anneau des genres : le total affiché est le nombre de jeux, pas la somme des genres', () => {
   const html = renderToStaticMarkup(createElement(Donut, { slices: [{ label: 'RPG', value: 3 }, { label: 'Aventure', value: 2 }], unit: 'jeux joués', total: 4 }));
   expect(html).toMatch(/class="donut-num">4</);
-  expect(html).toMatch(/<b>3<\/b><small>75 %<\/small>/);
-  expect(html).toMatch(/<b>2<\/b><small>50 %<\/small>/);
+  expect(html).toMatch(/<b>3<\/b><small>75\s%<\/small>/);
+  expect(html).toMatch(/<b>2<\/b><small>50\s%<\/small>/);
 });

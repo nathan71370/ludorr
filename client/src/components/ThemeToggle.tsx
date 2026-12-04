@@ -1,13 +1,16 @@
 import { switchTheme, useTheme } from '../theme.ts';
 
-/** Bouton soleil/lune : le soleil perd ses rayons et se fait croquer en lune. */
+/** Bouton soleil/lune : le soleil perd ses rayons et se fait croquer en lune. */import { msgs, tr } from '../i18n.ts';
+
+const M = msgs({ dark: 'Passer en sombre', light: 'Passer en clair' }, { dark: 'Switch to dark', light: 'Switch to light' });
+
 export function ThemeToggle() {
   const theme = useTheme();
   const next = theme === 'dark' ? 'light' : 'dark';
   return (
     <button
       type="button" className="theme-toggle" data-theme-now={theme}
-      aria-label={next === 'dark' ? 'Passer en sombre' : 'Passer en clair'} title={next === 'dark' ? 'Passer en sombre' : 'Passer en clair'}
+      aria-label={next === 'dark' ? tr(M).dark : tr(M).light} title={next === 'dark' ? tr(M).dark : tr(M).light}
       onClick={(e) => {
         const b = e.currentTarget.getBoundingClientRect();
         switchTheme(next, { x: b.left + b.width / 2, y: b.top + b.height / 2 });

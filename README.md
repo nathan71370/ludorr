@@ -15,9 +15,6 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 
 ![The library: a grid of game covers with their platform and score](docs/screenshots/library.png)
 
-> [!NOTE]
-> **The interface is in French only for now.** Installing and configuring it does not require any French, and a translation of the interface would be a very welcome contribution.
-
 ## What it does
 
 - **One library for everything**: 41 platforms, from the Game Boy to the Switch 2, with cover art, genres and game modes pulled from IGDB. A game you own on several machines is still a single entry.
@@ -26,6 +23,7 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 - **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence if one is configured; otherwise it falls back to keywords.
 - **With friends**: everyone has an account, can browse the others' libraries and reviews read-only, and can look up the **games in common** with one or several people.
 - **Stats**: genres you play, genres you rate best, your scores, platforms, solo versus multiplayer, release years, hours played.
+- **In English or French**: each person picks their language in the settings; without a choice, the app follows the device.
 - Light and dark themes, designed for phones, installable as an app.
 
 | A game's page | Games in common |
@@ -118,7 +116,7 @@ npm run typecheck
 
 In development, one user and two other made-up members are set up for you (`DEV_USER`, `DEV_MEMBERS`), with no login. To work on the real sign-in screens: `AUTH_MODE=local npm run dev`.
 
-Code comments and test names are in French. Contributions are welcome; translating the interface would be a good first project.
+Code comments and test names are in French. Each screen keeps its French and English texts side by side at the top of its file (`msgs(…)` in `client/src/i18n.ts`); the server does the same for its messages (`server/src/i18n.ts`). Contributions are welcome, new languages included.
 
 ## Trademarks
 

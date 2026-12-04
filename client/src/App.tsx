@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api.ts';
+import { msgs, tr, useLang } from './i18n.ts';
 import { toRate } from './libraryView.ts';
 import { go, useRoute, type Route } from './nav.ts';
 import { ThemeToggle } from './components/ThemeToggle.tsx';
@@ -29,16 +30,36 @@ const Icon = ({ name }: { name: string }) => (
   <svg viewBox="0 0 21 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 );
 
+const M = msgs(
+  {
+    library: 'Bibliothèque', pick: 'À quoi on joue ?', pickShort: 'On joue ?', stats: 'Stats', members: 'Membres', add: 'Ajouter un jeu', addShort: 'Ajouter',
+    myLibrary: 'Ma bibliothèque', toRate: 'À noter', myStats: 'Mes stats', settings: 'Réglages', pending: 'À vérifier', common: 'Jeux en commun',
+    empty: 'Ta bibliothèque est vide.', emptyHint: 'Ajoute un premier jeu, ou relie ton compte Steam dans les réglages.',
+    down: 'Ludorr ne répond pas.', retry: 'Réessayer', loading: 'Chargement de ta bibliothèque', nav: 'Navigation principale',
+    settingsOf: (pseudo: string) => `Réglages de ${pseudo}`, waiting: (n: number) => `${n} à noter`, back: 'Retour à la bibliothèque',
+    allMembers: 'Tous les membres', ourCommon: 'Nos jeux en commun',
+  },
+  {
+    library: 'Library', pick: 'What are we playing?', pickShort: 'Play what?', stats: 'Stats', members: 'Members', add: 'Add a game', addShort: 'Add',
+    myLibrary: 'My library', toRate: 'To rate', myStats: 'My stats', settings: 'Settings', pending: 'To check', common: 'Games in common',
+    empty: 'Your library is empty.', emptyHint: 'Add a first game, or link your Steam account in the settings.',
+    down: 'Ludorr is not responding.', retry: 'Try again', loading: 'Loading your library', nav: 'Main navigation',
+    settingsOf: (pseudo) => `${pseudo}’s settings`, waiting: (n) => `${n} to rate`, back: 'Back to the library',
+    allMembers: 'All members', ourCommon: 'Our games in common',
+  },
+);
+type T = typeof M.fr;
+
 type Tab = { key: string; label: string; /** libellé de la barre du bas, sur téléphone */ short?: string; href: string; routes: Route['name'][] };
-const TABS: Tab[] = [
-  { key: 'library', label: 'Bibliothèque', href: '#/', routes: ['library', 'game', 'toRate', 'pending'] },
-  { key: 'pick', label: 'À quoi on joue ?', short: 'On joue ?', href: '#/pioche', routes: ['pick'] },
-  { key: 'stats', label: 'Stats', href: '#/stats', routes: ['stats'] },
-  { key: 'members', label: 'Membres', href: '#/membres', routes: ['members', 'member', 'common'] },
-  { key: 'add', label: 'Ajouter un jeu', short: 'Ajouter', href: '#/ajouter', routes: ['add'] },
+const tabs = (t: T): Tab[] => [
+  { key: 'library', label: t.library, href: '#/', routes: ['library', 'game', 'toRate', 'pending'] },
+  { key: 'pick', label: t.pick, short: t.pickShort, href: '#/pioche', routes: ['pick'] },
+  { key: 'stats', label: t.stats, href: '#/stats', routes: ['stats'] },
+  { key: 'members', label: t.members, href: '#/membres', routes: ['members', 'member', 'common'] },
+  { key: 'add', label: t.add, short: t.addShort, href: '#/ajouter', routes: ['add'] },
 ];
 
-const TITLES: Partial<Record<Route['name'], string>> = { library: 'Ma bibliothèque', game: 'Ma bibliothèque', toRate: 'À noter', pick: 'À quoi on joue ?', stats: 'Mes stats', add: 'Ajouter un jeu', settings: 'Réglages', pending: 'À vérifier', members: 'Membres', member: 'Membres', common: 'Jeux en commun' };
+const titles = (t: T): Partial<Record<Route['name'], string>> => ({ library: t.myLibrary, game: t.myLibrary, toRate: t.toRate, pick: t.pick, stats: t.myStats, add: t.add, settings: t.settings, pending: t.pending, members: t.members, member: t.members, common: t.common });
 
 function Screen({ route }: { route: Route }) {
   const { library, filters, sort, setFilters, setSort } = useLibrary((s) => s);
@@ -57,7 +78,7 @@ function Screen({ route }: { route: Route }) {
         <LibraryView
           entries={library} filters={filters} sort={sort} onFilters={setFilters} onSort={setSort}
           href={(e) => `#/jeu/${e.id}`}
-          empty={<><p>Ta bibliothèque est vide.</p><p className="muted">Ajoute un premier jeu, ou relie ton compte Steam dans les réglages.</p></>}
+          empty={<><p>{tr(M).empty}</p><p className="muted">{tr(M).emptyHint}</p></>}
         />
       );
   }
@@ -65,6 +86,9 @@ function Screen({ route }: { route: Route }) {
 
 export function App() {
   const route = useRoute();
+  // Lu ici pour que tout l'écran se redessine quand la langue change.
+  const lang = useLang();
+  const t = tr(M);
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
@@ -80,36 +104,36 @@ export function App() {
     return () => clearTimeout(t);
   }, [error, clearError]);
 
-  if (signedOut) return <SignIn />;
-  if (failed) return <div className="empty full"><p>Ludorr ne répond pas.</p><button type="button" className="btn" onClick={() => location.reload()}>Réessayer</button></div>;
-  if (!me || !loaded) return <div className="empty full" aria-busy="true"><p className="muted">Chargement de ta bibliothèque</p></div>;
+  if (signedOut) return <SignIn key={lang} />;
+  if (failed) return <div className="empty full"><p>{t.down}</p><button type="button" className="btn" onClick={() => location.reload()}>{t.retry}</button></div>;
+  if (!me || !loaded) return <div className="empty full" aria-busy="true"><p className="muted">{t.loading}</p></div>;
 
   const waiting = toRate(library).length;
   const open = route.name === 'game' ? library.find((e) => e.id === route.id) : undefined;
 
   return (
     <MeContext.Provider value={me}>
-      <div className="shell">
-        <nav className="nav" aria-label="Navigation principale">
+      <div className="shell" key={lang}>
+        <nav className="nav" aria-label={t.nav}>
           <a className="wordmark" href="#/">Ludorr</a>
           <ul>
-            {TABS.filter((t) => t.key !== 'members' || me.authMode !== 'none').map((t) => (
+            {tabs(t).filter((t) => t.key !== 'members' || me.authMode !== 'none').map((t) => (
               <li key={t.key} className={t.key === 'add' ? 'nav-add' : undefined}><a href={t.href} aria-current={t.routes.includes(route.name) ? 'page' : undefined}><Icon name={t.key} /><span className={t.short ? 'wide' : undefined}>{t.label}</span>{t.short && <span className="narrow" aria-hidden="true">{t.short}</span>}</a></li>
             ))}
           </ul>
-          <a className="nav-me" href="#/reglages" aria-current={route.name === 'settings' ? 'page' : undefined} aria-label={`Réglages de ${me.pseudo}`}>
+          <a className="nav-me" href="#/reglages" aria-current={route.name === 'settings' ? 'page' : undefined} aria-label={t.settingsOf(me.pseudo)}>
             {me.avatarUrl ? <img src={me.avatarUrl} alt="" /> : <span className="avatar">{me.pseudo.slice(0, 1).toUpperCase()}</span>}
             <span>{me.pseudo}</span>
           </a>
         </nav>
         <main className="main">
           <header className="top">
-            <h1>{TITLES[route.name]}</h1>
-            {(route.name === 'library' || route.name === 'game') && waiting > 0 && <a className="pill" href="#/a-noter">{waiting} à noter</a>}
-            {(route.name === 'toRate' || route.name === 'pending') && <a className="pill" href="#/">Retour à la bibliothèque</a>}
-            {route.name === 'members' && <a className="pill" href="#/commun">Jeux en commun</a>}
-            {(route.name === 'member' || route.name === 'common') && <a className="pill" href="#/membres">Tous les membres</a>}
-            {route.name === 'member' && <a className="pill" href={`#/commun/${route.id}`}>Nos jeux en commun</a>}
+            <h1>{titles(t)[route.name]}</h1>
+            {(route.name === 'library' || route.name === 'game') && waiting > 0 && <a className="pill" href="#/a-noter">{t.waiting(waiting)}</a>}
+            {(route.name === 'toRate' || route.name === 'pending') && <a className="pill" href="#/">{t.back}</a>}
+            {route.name === 'members' && <a className="pill" href="#/commun">{t.common}</a>}
+            {(route.name === 'member' || route.name === 'common') && <a className="pill" href="#/membres">{t.allMembers}</a>}
+            {route.name === 'member' && <a className="pill" href={`#/commun/${route.id}`}>{t.ourCommon}</a>}
             <ThemeToggle />
           </header>
           <Screen route={route} />

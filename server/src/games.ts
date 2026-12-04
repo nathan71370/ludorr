@@ -1,3 +1,4 @@
+import { m } from './i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Hono } from 'hono';
 import { body, fail, type Ctx } from './app.ts';
@@ -46,7 +47,7 @@ export function gameById(db: DatabaseSync, id: number): Game | null {
 const strings = (v: unknown, max: number): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length <= 60).slice(0, max) : []);
 
 export function registerGames(app: Hono, { db, now, igdb }: Ctx): void {
-  const down = (c: Parameters<typeof fail>[0]) => fail(c, 503, 'igdb_unavailable', 'La base de jeux ne répond pas. Réessaie dans un instant.');
+  const down = (c: Parameters<typeof fail>[0]) => fail(c, 503, 'igdb_unavailable', m('La base de jeux ne répond pas. Réessaie dans un instant.', 'The game database is not responding. Try again in a moment.'));
 
   app.get('/api/search', async (c) => {
     if (!igdb) return down(c);
@@ -79,7 +80,7 @@ export function registerGames(app: Hono, { db, now, igdb }: Ctx): void {
   app.post('/api/games/custom', async (c) => {
     const b = await body(c);
     const name = typeof b.name === 'string' ? b.name.trim().slice(0, 120) : '';
-    if (!name) return fail(c, 400, 'nom_requis', 'Donne un nom au jeu.');
+    if (!name) return fail(c, 400, 'nom_requis', m('Donne un nom au jeu.', 'Give the game a name.'));
     return c.json({ gameId: upsertGame(db, { igdbId: null, name, coverImageId: null, releaseDate: null, genres: strings(b.genres, 8), themes: [], modes: strings(b.modes, 6), summary: null }, now()) });
   });
 }

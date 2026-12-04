@@ -3,14 +3,37 @@ import { api } from '../api.ts';
 import { Cover } from '../components/Cover.tsx';
 import { PlatformBadge } from '../components/PlatformBadge.tsx';
 import { RatingInput } from '../components/RatingInput.tsx';
-import { formatPlaytime, formatRating, genreLabel, modeLabel, platformLabel, yearOf } from '../labels.ts';
+import { msgs, tr } from '../i18n.ts';
+import { formatPlaytime, formatRating, genreLabel, modeLabel, platformLabel, platformOf, yearOf } from '../labels.ts';
 import { ownershipsInOrder, playtime } from '../libraryView.ts';
 import { libraryStore } from '../state.ts';
 import { PLATFORMS, type Entry, type Opinion, type PlatformId } from '../types.ts';
 
+const M = msgs(
+  {
+    close: 'Fermer la fiche', playtime: (time: string) => `${time} de jeu`,
+    theirRating: (name: string) => `La note de ${name}`, myRating: 'Ma note', theirReview: (name: string) => `L’avis de ${name}`, myReview: 'Mon avis',
+    noReview: 'Pas d’avis écrit.', reviewPlaceholder: 'Ce que j’en ai pensé',
+    platforms: 'Plateformes', physicalLower: 'physique', goneLower: 'ne l’a plus', gone: 'Je ne l’ai plus', physical: 'Physique',
+    remove: 'Retirer', removePlatform: (name: string) => `Retirer ${name}`, noPlatform: 'Aucune plateforme.', addPlatform: 'Ajouter une plateforme',
+    played: 'J’y ai joué', others: 'Ce qu’en pensent les autres', summary: 'Résumé',
+    confirmRemove: (name: string) => `Retirer « ${name} » de ta bibliothèque ? Sa note et son avis seront perdus.`, removeFromLibrary: 'Retirer de ma bibliothèque',
+  },
+  {
+    close: 'Close the game page', playtime: (time) => `${time} played`,
+    theirRating: (name) => `${name}’s score`, myRating: 'My score', theirReview: (name) => `${name}’s review`, myReview: 'My review',
+    noReview: 'No written review.', reviewPlaceholder: 'What I thought of it',
+    platforms: 'Platforms', physicalLower: 'physical', goneLower: 'no longer owns it', gone: 'I no longer own it', physical: 'Physical',
+    remove: 'Remove', removePlatform: (name) => `Remove ${name}`, noPlatform: 'No platform.', addPlatform: 'Add a platform',
+    played: 'I’ve played it', others: 'What the others think', summary: 'Summary',
+    confirmRemove: (name) => `Remove “${name}” from your library? Its score and review will be lost.`, removeFromLibrary: 'Remove from my library',
+  },
+);
+
 type Props = { entry: Entry; onClose(): void; /** fiche d'un autre membre : rien n'est modifiable */ readOnly?: boolean; ownerName?: string };
 
 export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
+  const t = tr(M);
   const { game } = entry;
   const [review, setReview] = useState(entry.review ?? '');
   const [opinions, setOpinions] = useState<Opinion[]>([]);
@@ -47,9 +70,9 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
 
   return (
     <div className="sheet-wrap">
-      <button type="button" className="sheet-scrim" aria-label="Fermer la fiche" onClick={onClose} />
+      <button type="button" className="sheet-scrim" aria-label={t.close} onClick={onClose} />
       <aside className="sheet" ref={panel} tabIndex={-1} aria-label={game.name}>
-        <button type="button" className="sheet-close" onClick={onClose} aria-label="Fermer la fiche">
+        <button type="button" className="sheet-close" onClick={onClose} aria-label={t.close}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m3 3 10 10M13 3 3 13" /></svg>
         </button>
         <header className="sheet-head">
@@ -58,55 +81,55 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
             <h2>{game.name}</h2>
             <p className="muted">{[year, ...game.genres.map(genreLabel)].filter(Boolean).join(', ')}</p>
             {game.modes.length > 0 && <p className="muted">{game.modes.map(modeLabel).join(', ')}</p>}
-            {minutes > 0 && <p className="muted">{formatPlaytime(minutes)} de jeu</p>}
+            {minutes > 0 && <p className="muted">{t.playtime(formatPlaytime(minutes))}</p>}
           </div>
         </header>
 
         <section>
-          <h3>{readOnly ? `La note de ${ownerName}` : 'Ma note'}</h3>
+          <h3>{readOnly ? t.theirRating(ownerName ?? '') : t.myRating}</h3>
           <RatingInput value={entry.rating} readOnly={readOnly} onChange={(v) => void update(entry.id, { rating: v })} />
         </section>
 
         <section>
-          <h3>{readOnly ? `L’avis de ${ownerName}` : 'Mon avis'}</h3>
-          {readOnly ? <p className={entry.review ? 'review' : 'muted'}>{entry.review ?? 'Pas d’avis écrit.'}</p> : (
-            <textarea className="textarea" rows={4} placeholder="Ce que j’en ai pensé" value={review} onChange={(e) => { setReview(e.target.value); draft.current = { id: entry.id, text: e.target.value }; }} onBlur={flush} maxLength={5000} />
+          <h3>{readOnly ? t.theirReview(ownerName ?? '') : t.myReview}</h3>
+          {readOnly ? <p className={entry.review ? 'review' : 'muted'}>{entry.review ?? t.noReview}</p> : (
+            <textarea className="textarea" rows={4} placeholder={t.reviewPlaceholder} value={review} onChange={(e) => { setReview(e.target.value); draft.current = { id: entry.id, text: e.target.value }; }} onBlur={flush} maxLength={5000} />
           )}
         </section>
 
         <section>
-          <h3>Plateformes</h3>
+          <h3>{t.platforms}</h3>
           <ul className="owns">
             {ownershipsInOrder(entry).map((o) => (
               <li key={o.platform}>
                 <PlatformBadge id={o.platform} gone={!o.stillOwned} />
-                {readOnly ? <span className="muted">{[o.physical && 'physique', !o.stillOwned && 'ne l’a plus'].filter(Boolean).join(', ')}</span> : (
+                {readOnly ? <span className="muted">{[o.physical && t.physicalLower, !o.stillOwned && t.goneLower].filter(Boolean).join(', ')}</span> : (
                   <>
-                    <label className="check"><input type="checkbox" checked={!o.stillOwned} onChange={(e) => void api.setOwnership(entry.id, o.platform, { stillOwned: !e.target.checked }).then(put)} />Je ne l’ai plus</label>
-                    <label className="check"><input type="checkbox" checked={o.physical} onChange={(e) => void api.setOwnership(entry.id, o.platform, { physical: e.target.checked }).then(put)} />Physique</label>
-                    <button type="button" className="link" onClick={() => void api.removeOwnership(entry.id, o.platform).then(put)} aria-label={`Retirer ${platformLabel(o.platform)}`}>Retirer</button>
+                    <label className="check"><input type="checkbox" checked={!o.stillOwned} onChange={(e) => void api.setOwnership(entry.id, o.platform, { stillOwned: !e.target.checked }).then(put)} />{t.gone}</label>
+                    <label className="check"><input type="checkbox" checked={o.physical} onChange={(e) => void api.setOwnership(entry.id, o.platform, { physical: e.target.checked }).then(put)} />{t.physical}</label>
+                    <button type="button" className="link" onClick={() => void api.removeOwnership(entry.id, o.platform).then(put)} aria-label={t.removePlatform(platformLabel(o.platform))}>{t.remove}</button>
                   </>
                 )}
               </li>
             ))}
-            {!entry.ownerships.length && <li className="muted">Aucune plateforme.</li>}
+            {!entry.ownerships.length && <li className="muted">{t.noPlatform}</li>}
           </ul>
           {!readOnly && free.length > 0 && (adding ? (
             <div className="chips">
-              {free.map((p) => <button key={p.id} type="button" className="chip" onClick={() => void api.setOwnership(entry.id, p.id as PlatformId, {}).then(put).then(() => setAdding(false))}>{p.short}</button>)}
+              {free.map((p) => <button key={p.id} type="button" className="chip" onClick={() => void api.setOwnership(entry.id, p.id as PlatformId, {}).then(put).then(() => setAdding(false))}>{platformOf(p.id as PlatformId).short}</button>)}
             </div>
-          ) : <button type="button" className="link" onClick={() => setAdding(true)}>Ajouter une plateforme</button>)}
+          ) : <button type="button" className="link" onClick={() => setAdding(true)}>{t.addPlatform}</button>)}
         </section>
 
         {!readOnly && (
           <section>
-            <label className="check"><input type="checkbox" checked={entry.played} disabled={entry.rating !== null || minutes > 0} onChange={(e) => void update(entry.id, { played: e.target.checked })} />J’y ai joué</label>
+            <label className="check"><input type="checkbox" checked={entry.played} disabled={entry.rating !== null || minutes > 0} onChange={(e) => void update(entry.id, { played: e.target.checked })} />{t.played}</label>
           </section>
         )}
 
         {others.length > 0 && (
           <section>
-            <h3>Ce qu’en pensent les autres</h3>
+            <h3>{t.others}</h3>
             <ul className="opinions">
               {others.map((o) => (
                 <li key={o.userId}>
@@ -119,11 +142,11 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
           </section>
         )}
 
-        {game.summary && <section><h3>Résumé</h3><p className="muted summary" lang="en">{game.summary}</p></section>}
+        {game.summary && <section><h3>{t.summary}</h3><p className="muted summary" lang="en">{game.summary}</p></section>}
 
         {!readOnly && (
           <section>
-            <button type="button" className="link danger" onClick={() => { if (confirm(`Retirer « ${game.name} » de ta bibliothèque ? Sa note et son avis seront perdus.`)) { void remove(entry.id); onClose(); } }}>Retirer de ma bibliothèque</button>
+            <button type="button" className="link danger" onClick={() => { if (confirm(t.confirmRemove(game.name))) { void remove(entry.id); onClose(); } }}>{t.removeFromLibrary}</button>
           </section>
         )}
       </aside>

@@ -1,8 +1,14 @@
 import { useMemo } from 'react';
 import { FilterBar } from '../components/FilterBar.tsx';
 import { GameGrid } from '../components/GameGrid.tsx';
+import { msgs, tr } from '../i18n.ts';
 import { applyView, DEFAULT_FILTERS, genresOf, type Filters, type Sort } from '../libraryView.ts';
 import { PLATFORMS, type Entry, type PlatformId } from '../types.ts';
+
+const M = msgs(
+  { noMatch: 'Aucun jeu ne correspond à ces filtres.', clear: 'Effacer les filtres' },
+  { noMatch: 'No games match these filters.', clear: 'Clear filters' },
+);
 
 type Props = {
   entries: Entry[]; filters: Filters; sort: Sort;
@@ -14,6 +20,7 @@ type Props = {
 
 /** La grille filtrable : la mienne, ou celle d'un autre membre en lecture seule. */
 export function LibraryView({ entries, filters, sort, onFilters, onSort, href, empty }: Props) {
+  const t = tr(M);
   const shown = useMemo(() => applyView(entries, filters, sort), [entries, filters, sort]);
   const genres = useMemo(() => genresOf(entries), [entries]);
   const platforms = useMemo(() => {
@@ -27,8 +34,8 @@ export function LibraryView({ entries, filters, sort, onFilters, onSort, href, e
       <FilterBar filters={filters} sort={sort} count={shown.length} total={entries.length} platforms={platforms} genres={genres} onFilters={onFilters} onSort={onSort} />
       {shown.length ? <GameGrid entries={shown} href={href} /> : (
         <div className="empty">
-          <p>Aucun jeu ne correspond à ces filtres.</p>
-          <button type="button" className="btn" onClick={() => onFilters(DEFAULT_FILTERS)}>Effacer les filtres</button>
+          <p>{t.noMatch}</p>
+          <button type="button" className="btn" onClick={() => onFilters(DEFAULT_FILTERS)}>{t.clear}</button>
         </div>
       )}
     </>

@@ -1,13 +1,29 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
+import { msgs, tr } from '../i18n.ts';
 import { formatRating } from '../labels.ts';
 import { useMe } from '../state.ts';
 import type { MemberSummary } from '../types.ts';
 
+const M = msgs(
+  {
+    counts: (games: number, rated: number) => `${games} jeu${games > 1 ? 'x' : ''}, ${rated} noté${rated > 1 ? 's' : ''}`, emptyLibrary: 'Bibliothèque vide',
+    membersDown: 'La liste des membres est indisponible pour le moment.', retry: 'Réessayer', loadingMembers: 'Chargement des membres',
+    alone: 'Tu es seul ici pour l’instant.', aloneHint: 'Les autres membres apparaîtront dès qu’ils auront accès à Ludorr.',
+    average: 'Note moyenne',
+  },
+  {
+    counts: (games, rated) => `${games} game${games === 1 ? '' : 's'}, ${rated} rated`, emptyLibrary: 'Empty library',
+    membersDown: 'The member list is unavailable right now.', retry: 'Try again', loadingMembers: 'Loading members',
+    alone: 'You’re the only one here for now.', aloneHint: 'Other members will show up as soon as they have access to Ludorr.',
+    average: 'Average score',
+  },
+);
+
 export const Avatar = ({ m }: { m: Pick<MemberSummary, 'pseudo' | 'avatarUrl'> }) =>
   m.avatarUrl ? <img className="avatar" src={m.avatarUrl} alt="" /> : <span className="avatar">{m.pseudo.slice(0, 1).toUpperCase()}</span>;
 
-export const countLine = (m: MemberSummary) => (m.games ? `${m.games} jeu${m.games > 1 ? 'x' : ''}, ${m.rated} noté${m.rated > 1 ? 's' : ''}` : 'Bibliothèque vide');
+export const countLine = (m: MemberSummary) => (m.games ? tr(M).counts(m.games, m.rated) : tr(M).emptyLibrary);
 
 /** Charge les membres de l'app ; `null` tant que la réponse n'est pas là, `'error'` si elle n'arrive pas. */
 export function useMembers(): MemberSummary[] | null | 'error' {
@@ -17,12 +33,13 @@ export function useMembers(): MemberSummary[] | null | 'error' {
 }
 
 export function Members() {
+  const t = tr(M);
   const me = useMe();
   const members = useMembers();
-  if (members === 'error') return <div className="empty"><p>La liste des membres est indisponible pour le moment.</p><button type="button" className="btn" onClick={() => location.reload()}>Réessayer</button></div>;
-  if (!members) return <p className="muted" aria-busy="true">Chargement des membres</p>;
+  if (members === 'error') return <div className="empty"><p>{t.membersDown}</p><button type="button" className="btn" onClick={() => location.reload()}>{t.retry}</button></div>;
+  if (!members) return <p className="muted" aria-busy="true">{t.loadingMembers}</p>;
   const others = members.filter((m) => m.userId !== me.userId);
-  if (!others.length) return <div className="empty"><p>Tu es seul ici pour l’instant.</p><p className="muted">Les autres membres apparaîtront dès qu’ils auront accès à Ludorr.</p></div>;
+  if (!others.length) return <div className="empty"><p>{t.alone}</p><p className="muted">{t.aloneHint}</p></div>;
   return (
     <ul className="members">
       {others.map((m) => (
@@ -31,7 +48,7 @@ export function Members() {
             <Avatar m={m} />
             <span className="member-name">{m.pseudo}</span>
             <span className="muted">{countLine(m)}</span>
-            {m.averageRating !== null && <span className="member-avg"><span className="muted">Note moyenne</span><span className="sticker sticker-inline">{formatRating(Math.round(m.averageRating * 10) / 10)}</span></span>}
+            {m.averageRating !== null && <span className="member-avg"><span className="muted">{t.average}</span><span className="sticker sticker-inline">{formatRating(Math.round(m.averageRating * 10) / 10)}</span></span>}
           </a>
         </li>
       ))}

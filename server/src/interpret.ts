@@ -55,18 +55,18 @@ export function sanitizeFilters(raw: unknown, vocab: Vocabulary): PickFilters {
 // ---- mots-clés ----
 type Rule<T> = [RegExp, T];
 const GENRES: Rule<string>[] = [
-  [/\b(simu(lation|lateur)?s?|gestion)\b/, 'Simulator'], [/\b(rpg|jeu de role|jdr)\b/, 'Role-playing (RPG)'], [/\bstrategie\b/, 'Strategy'], [/\baventure\b/, 'Adventure'],
-  [/\b(inde|indie|independant)\b/, 'Indie'], [/\b(fps|shooter|jeu de tir|tir)\b/, 'Shooter'], [/\b(jeux? de plate-?formes?|platformer)\b/, 'Platform'],
-  [/\b(reflexion|puzzle|enigmes?|casse-tete)\b/, 'Puzzle'], [/\b(course|voitures?|bagnoles?)\b/, 'Racing'], [/\b(sport|foot|football|basket)\b/, 'Sport'],
-  [/\b(combat|baston|versus)\b/, 'Fighting'], [/\b(cartes?|deckbuilding)\b/, 'Card & Board Game'], [/\b(musique|musical|rythme)\b/, 'Music'], [/\barcade\b/, 'Arcade'], [/\btactique\b/, 'Tactical'],
+  [/\b(simu(lation|lateur|lator)?s?|gestion|management)\b/, 'Simulator'], [/\b(rpg|jeu de role|jdr|role-?playing)\b/, 'Role-playing (RPG)'], [/\b(strategie|strategy)\b/, 'Strategy'], [/\b(aventure|adventure)\b/, 'Adventure'],
+  [/\b(inde|indie|independant)\b/, 'Indie'], [/\b(fps|shooter|jeu de tir|tir)\b/, 'Shooter'], [/\b(jeux? de plate-?formes?|platformers?|platform games?)\b/, 'Platform'],
+  [/\b(reflexion|puzzle|enigmes?|casse-tete)\b/, 'Puzzle'], [/\b(course|voitures?|bagnoles?|racing|race|cars?)\b/, 'Racing'], [/\b(sports?|foot|football|basket|basketball|soccer)\b/, 'Sport'],
+  [/\b(combat|baston|versus|fighting)\b/, 'Fighting'], [/\b(cartes?|deckbuilding|cards?|board games?)\b/, 'Card & Board Game'], [/\b(musique|musical|rythme|music|rhythm)\b/, 'Music'], [/\barcade\b/, 'Arcade'], [/\b(tactique|tactical)\b/, 'Tactical'],
 ];
 const THEMES: Rule<string>[] = [
-  [/\b(horreur|peur|flippant|effrayant)\b/, 'Horror'], [/\bsurvie\b/, 'Survival'], [/\b(monde ouvert|open ?world)\b/, 'Open world'], [/\b(science-?fiction|sf|espace|spatial)\b/, 'Science fiction'],
-  [/\bfantasy\b/, 'Fantasy'], [/\b(infiltration|furtif)\b/, 'Stealth'], [/\b(drole|humour|marrant|rigolo)\b/, 'Comedy'], [/\b(bac a sable|sandbox)\b/, 'Sandbox'], [/\bhistorique\b/, 'Historical'],
+  [/\b(horreur|peur|flippant|effrayant|horror|scary|spooky)\b/, 'Horror'], [/\b(survie|survival)\b/, 'Survival'], [/\b(monde ouvert|open ?world)\b/, 'Open world'], [/\b(science-?fiction|sf|sci-?fi|espace|spatial|space)\b/, 'Science fiction'],
+  [/\bfantasy\b/, 'Fantasy'], [/\b(infiltration|furtif|stealth)\b/, 'Stealth'], [/\b(drole|humour|marrant|rigolo|funny|comedy|humor)\b/, 'Comedy'], [/\b(bac a sable|sandbox)\b/, 'Sandbox'], [/\b(historique|historical)\b/, 'Historical'],
 ];
 const MODES: Rule<string>[] = [
-  [/\b(multi|multijoueurs?|a plusieurs|en ligne|online|avec (des|mes) (potes|amis|copains))\b/, 'Multiplayer'], [/\b(coop|co-op|cooperation|cooperatif)\b/, 'Co-operative'],
-  [/\b(ecran partage|split ?screen|canape|en local)\b/, 'Split screen'], [/\b(solo|tout seul|en solitaire)\b/, 'Single player'],
+  [/\b(multi|multijoueurs?|multiplayer|a plusieurs|en ligne|online|together|avec (des|mes) (potes|amis|copains)|with (my |some )?friends)\b/, 'Multiplayer'], [/\b(coop|co-op|cooperation|cooperatif)\b/, 'Co-operative'],
+  [/\b(ecran partage|split[ -]?screen|canape|couch|en local|local)\b/, 'Split screen'], [/\b(solo|tout seul|en solitaire|single[ -]?player|alone|on my own)\b/, 'Single player'],
 ];
 const PLATFORMS: Rule<PlatformId[]>[] = [
   [/\bsteam\b/, ['steam']], [/\bepic\b/, ['epic']], [/\bbattle\.?net\b/, ['battlenet']],
@@ -78,8 +78,8 @@ const PLATFORMS: Rule<PlatformId[]>[] = [
   [/\b(gba|game ?boy advance)\b/, ['gba']], [/\bgame ?boy\b(?! advance)/, ['gb', 'gbc']],
   [/\bnintendo\b(?! 64)/, ['switch2', 'switch', 'wii_u', 'wii', 'gamecube', 'n64', 'snes', 'nes', 'n3ds', 'dsi', 'ds', 'gba', 'gbc', 'gb']],
   [/\bdreamcast\b/, ['dreamcast']], [/\bsaturn\b/, ['saturn']], [/\b(mega ?drive|genesis)\b/, ['megadrive']], [/\bsega\b/, ['dreamcast', 'saturn', 'megadrive', 'master_system', 'game_gear']],
-  [/\b(quest|vr|realite virtuelle)\b/, ['quest']], [/\b(ios|iphone|ipad)\b/, ['ios']], [/\bandroid\b/, ['android']], [/\b(mobile|telephone|smartphone)\b/, ['ios', 'android']],
-  [/\b(pc|ordi|ordinateur)\b/, ['steam', 'epic', 'battlenet', 'xbox_pc', 'pc_other']],
+  [/\b(quest|vr|realite virtuelle|virtual reality)\b/, ['quest']], [/\b(ios|iphone|ipad)\b/, ['ios']], [/\bandroid\b/, ['android']], [/\b(mobile|telephone|smartphone|phone)\b/, ['ios', 'android']],
+  [/\b(pc|ordi|ordinateur|computer)\b/, ['steam', 'epic', 'battlenet', 'xbox_pc', 'pc_other']],
 ];
 
 /** Ce que les mots-clés savent nommer, que la bibliothèque en contienne ou non. */
@@ -96,13 +96,13 @@ export const keywordInterpreter: Interpreter = {
     if (themes.length) out.themes = themes;
     if (modes.length) out.modes = modes;
     if (platforms.length) out.platforms = platforms;
-    if (/\b(jamais|pas encore|pas) (joue|lance|teste|essaye|touche|commence)\b|\bnouveau pour moi\b/.test(s)) out.played = 'never';
-    else if (/\b(deja joue|rejouer|refaire)\b/.test(s)) out.played = 'played';
-    if (/\b(recents?|recente?s?|recemment|sorti il y a peu)\b/.test(s)) out.releasedAfter = yearsBefore(today, RECENT_YEARS);
-    else if (/\b(vieux|vieille|ancien|retro|old ?school)\b/.test(s)) out.releasedBefore = yearsBefore(today, OLD_YEARS);
-    if (/\b(bien note|adore|kiffe|prefere|preferes|favoris?|coup de coeur)\b/.test(s)) out.minRating = 8;
-    else if (/\b(pas (encore )?note|sans note)\b/.test(s)) out.rated = false;
-    if (/\b(que je n'ai plus|plus possede|revendu)\b/.test(s)) out.stillOwned = false;
+    if (/\b(jamais|pas encore|pas) (joue|lance|teste|essaye|touche|commence)\b|\bnouveau pour moi\b|\b(never|not yet|not|haven't|n't) (played|tried|started|touched|launched)\b|\bnew to me\b/.test(s)) out.played = 'never';
+    else if (/\b(deja joue|rejouer|refaire|already played|replay|play again)\b/.test(s)) out.played = 'played';
+    if (/\b(recents?|recente?s?|recemment|sorti il y a peu|recently|latest|new release)\b/.test(s)) out.releasedAfter = yearsBefore(today, RECENT_YEARS);
+    else if (/\b(vieux|vieille|ancien|retro|old ?school|old|older|vintage)\b/.test(s)) out.releasedBefore = yearsBefore(today, OLD_YEARS);
+    if (/\b(bien note|adore|kiffe|prefere|preferes|favoris?|coup de coeur|loved|favou?rites?|top[ -]rated|highly rated)\b/.test(s)) out.minRating = 8;
+    else if (/\b(pas (encore )?note|sans note|(not|never|haven't|n't) rated|unrated|without a (score|rating))\b/.test(s)) out.rated = false;
+    if (/\b(que je n'ai plus|plus possede|revendu|no longer own|don't own anymore|sold)\b/.test(s)) out.stillOwned = false;
     return out;
   },
 };
@@ -118,7 +118,7 @@ export interface LlmOptions {
 }
 
 function systemPrompt(vocab: Vocabulary, today: string): string {
-  return `Tu traduis la demande d'un joueur en filtres pour piocher un jeu dans sa bibliothèque. Réponds uniquement par un objet JSON, sans texte autour.
+  return `Tu traduis la demande d'un joueur en filtres pour piocher un jeu dans sa bibliothèque. La demande peut être en français ou en anglais. Réponds uniquement par un objet JSON, sans texte autour.
 Nous sommes le ${today}. N'invente aucune valeur : utilise exactement les valeurs listées. N'inclus que les clés que la demande justifie.
 
 Clés possibles :

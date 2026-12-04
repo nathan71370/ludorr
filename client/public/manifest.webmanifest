@@ -1,8 +1,8 @@
 {
   "name": "Ludorr",
   "short_name": "Ludorr",
-  "description": "Ma ludothèque, toutes plateformes : notes, avis, stats.",
-  "lang": "fr",
+  "description": "Your game library, every platform: scores, reviews, stats.",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
