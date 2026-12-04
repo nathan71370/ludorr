@@ -1,5 +1,5 @@
-# Teste, puis construit l'image et la publie sur ghcr.io à chaque push sur main et à chaque étiquette vX.Y.Z.
-name: Image Docker
+# Runs the tests, then builds the image and publishes it to ghcr.io on every push to main and every vX.Y.Z tag.
+name: Docker image
 
 on:
   push:
