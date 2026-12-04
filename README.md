@@ -4,111 +4,126 @@
 
 # Ludorr
 
-**Sa ludothèque, toutes plateformes, à partager entre amis.**
+**Your whole game library, every platform, shared with friends.**
 
-Tous ses jeux au même endroit, qu'ils viennent de Steam, d'une console ou d'une étagère, avec une note, un avis, et de quoi répondre à « à quoi on joue ce soir ? ».
+All your games in one place, whether they come from Steam, a console or a shelf, each with a score, a review, and an answer to "what are we playing tonight?".
 
-[![Image Docker](https://github.com/nathan71370/ludorr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/ludorr/actions/workflows/docker.yml)
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
+[![Docker image](https://github.com/nathan71370/ludorr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/ludorr/actions/workflows/docker.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
 </div>
 
-> **In short (English).** Ludorr is a small self-hosted app to catalogue your video games across every platform (Steam, Epic, PlayStation, Xbox, Nintendo, Meta Quest, physical copies), rate them out of 10 and share your library with a few friends. It runs as a single Docker container with a SQLite file and its own accounts (invite links, no e-mail). The interface is in French only for now; translations are welcome.
+![The library: a grid of game covers with their platform and score](docs/screenshots/library.png)
 
-## Ce que ça fait
+> [!NOTE]
+> **The interface is in French only for now.** Installing and configuring it does not require any French, and a translation of the interface would be a very welcome contribution.
 
-- **Une bibliothèque pour tout** : 41 plateformes, du Game Boy à la Switch 2, avec la jaquette, les genres et les modes de jeu tirés d'IGDB. Un même jeu possédé sur plusieurs machines ne fait qu'une fiche.
-- **Des imports** : Steam, Epic Games, PlayStation, Xbox, Nintendo et Meta Quest, avec le temps de jeu quand le service le donne. Une resynchronisation ne touche jamais aux notes ni aux avis, et ne fait pas revenir un jeu retiré à la main.
-- **Une note sur 10 et un avis** par jeu, et une file « À noter » pour ceux qu'on a finis sans rien dire.
-- **À quoi on joue ?** : une phrase (« un truc court à deux sur le canapé ») et Ludorr tire un jeu de la bibliothèque. Un petit modèle de langage lit la phrase s'il y en a un de configuré, sinon des mots-clés.
-- **Entre amis** : chacun a son compte, voit les bibliothèques et les avis des autres en lecture seule, et peut chercher les **jeux en commun** avec une ou plusieurs personnes.
-- **Des stats** : par plateforme, par genre, par année, et la répartition de ses notes.
-- Clair et sombre, pensé pour le téléphone, installable comme une application.
+## What it does
 
-## Installation
+- **One library for everything**: 41 platforms, from the Game Boy to the Switch 2, with cover art, genres and game modes pulled from IGDB. A game you own on several machines is still a single entry.
+- **Imports**: Steam, Epic Games, PlayStation, Xbox, Nintendo and Meta Quest, with playtime when the service provides it. Syncing again never touches your scores or reviews, and never brings back a game you removed by hand.
+- **A score out of 10 and a review** for each game, plus a "to rate" queue for the ones you played and never scored.
+- **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence if one is configured; otherwise it falls back to keywords.
+- **With friends**: everyone has an account, can browse the others' libraries and reviews read-only, and can look up the **games in common** with one or several people.
+- **Stats**: genres you play, genres you rate best, your scores, platforms, solo versus multiplayer, release years, hours played.
+- Light and dark themes, designed for phones, installable as an app.
 
-Il faut Docker, rien d'autre. L'image est déjà construite (`linux/amd64` et `linux/arm64`).
+| A game's page | Games in common |
+| --- | --- |
+| ![A game's page: score out of 10, review, and the platforms it is owned on](docs/screenshots/game.png) | ![Games owned by three members, sorted by the group's average score](docs/screenshots/common.png) |
+
+| Stats | Dark theme |
+| --- | --- |
+| ![Stats: genres played, favourite genres by average score](docs/screenshots/stats.png) | ![The library in the dark theme](docs/screenshots/library-dark.png) |
+
+<div align="center">
+<img src="docs/screenshots/phone.png" width="320" alt="The library on a phone, with the navigation bar at the bottom" />
+</div>
+
+## Install
+
+All you need is Docker. The image is prebuilt for `linux/amd64` and `linux/arm64`.
 
 ```bash
 docker run -d --name ludorr -p 3000:3000 -v ludorr-data:/data ghcr.io/nathan71370/ludorr:latest
 ```
 
-Puis ouvre http://localhost:3000 : Ludorr fait créer le premier compte, qui en devient l'admin. Avec Docker Compose, récupère [`compose.yaml`](compose.yaml) et [`.env.example`](.env.example) (à copier en `.env`), puis lance :
+Then open http://localhost:3000: Ludorr asks you to create the first account, which becomes the admin. With Docker Compose, grab [`compose.yaml`](compose.yaml) and [`.env.example`](.env.example) (copy it to `.env`), then run:
 
 ```bash
 docker compose up -d
 ```
 
-Derrière Traefik, [`compose.traefik.yaml`](compose.traefik.yaml) fait la même chose sans publier de port. Pour construire l'image depuis les sources, ajoute [`compose.build.yaml`](compose.build.yaml).
+Behind Traefik, [`compose.traefik.yaml`](compose.traefik.yaml) does the same without publishing a port. To build the image from source instead of pulling it, add [`compose.build.yaml`](compose.build.yaml).
 
 > [!IMPORTANT]
-> Dès que Ludorr sort de ton réseau local, sers-le en **https** derrière un proxy et indique son adresse dans `PUBLIC_ORIGIN` : le cookie de connexion n'est alors envoyé qu'en https.
+> As soon as Ludorr is reachable from outside your local network, serve it over **https** behind a reverse proxy and set `PUBLIC_ORIGIN` to its address: the session cookie is then only sent over https.
 
-Les données tiennent dans un seul fichier, `/data/ludorr.db` : sauvegarder le volume suffit.
+All the data lives in a single file, `/data/ludorr.db`: backing up the volume is enough.
 
-## Comptes
+## Accounts
 
-`AUTH_MODE` choisit qui peut entrer.
+`AUTH_MODE` decides who can get in.
 
-| Valeur | Ce que ça donne |
+| Value | What you get |
 | --- | --- |
-| `local` (défaut) | Ludorr tient les comptes : un pseudo et un mot de passe. Le premier compte créé est l'admin. Personne d'autre ne peut s'inscrire sans un **lien d'invitation** que l'admin crée dans ses réglages (valable 7 jours, une seule fois). Mot de passe oublié : l'admin crée, au même endroit, un lien pour en choisir un nouveau. Pas d'e-mail, rien à configurer. |
-| `none` | Aucune connexion, un seul utilisateur (son pseudo : `LUDORR_USER`), pas d'onglet Membres. Quiconque atteint l'adresse lit et modifie tout : à garder sur son réseau local ou derrière un VPN. |
-| `sso` | Le montage de l'auteur, branché sur son propre service d'identité ([`compose.sso.yaml`](compose.sso.yaml)). Il ne te servira sans doute pas. |
+| `local` (default) | Ludorr manages the accounts: a username and a password. The first account created is the admin. Nobody else can sign up without an **invite link** the admin creates from their settings (valid 7 days, single use). Forgotten password: from the same place, the admin creates a link to choose a new one. No e-mail, nothing to configure. |
+| `none` | No login, a single user (named by `LUDORR_USER`), no Members tab. Anyone who can reach the address can read and change everything: keep it on your local network or behind a VPN. |
+| `sso` | The author's own setup, wired to his home-made identity service ([`compose.sso.yaml`](compose.sso.yaml)). You almost certainly don't want it. |
 
-Passer de `none` à `local` garde la bibliothèque : le premier compte créé la reprend.
+Switching from `none` to `local` keeps the library: the first account created takes it over.
 
-Les mots de passe sont hachés avec scrypt, les sessions durent 60 jours, et cinq échecs de suite sur un pseudo le bloquent un quart d'heure.
+Passwords are hashed with scrypt, sessions last 60 days, and five failed attempts in a row lock a username for fifteen minutes.
 
-## Clés
+## Keys
 
-Toutes sont facultatives : sans une clé, la fonction concernée s'éteint et l'app le dit à l'écran.
+All of them are optional: without a key, the feature that needs it is switched off and the app says so on screen.
 
-| Variable | Sert à | Sans elle |
+| Variable | Used for | Without it |
 | --- | --- | --- |
-| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | la base de jeux (jaquettes, genres, modes) ; application gratuite à créer sur [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) | ajout par nom seul, aucun import |
-| `STEAM_API_KEY` | l'import Steam ; [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) | pas d'import Steam |
-| `SECRET_KEY` | chiffrer en base les jetons des comptes reliés ; une longue chaîne aléatoire (`openssl rand -hex 32`) | pas d'import Epic ni console |
-| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | le petit modèle « compatible OpenAI » qui lit la phrase de « À quoi on joue ? » (Groq par défaut, gratuit) | lecture par mots-clés |
+| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | the game database (covers, genres, modes); a free application to create at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) | games are added by name only, no imports |
+| `STEAM_API_KEY` | the Steam import; [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) | no Steam import |
+| `SECRET_KEY` | encrypting linked accounts' tokens in the database; a long random string (`openssl rand -hex 32`) | no Epic or console imports |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | the small "OpenAI-compatible" model that reads the sentence in "What are we playing?" (Groq by default, free) | keyword matching |
 
-Ne change jamais `SECRET_KEY` une fois en service : tous les comptes reliés devraient se reconnecter.
+Never change `SECRET_KEY` once in service: every linked account would have to be linked again.
 
-## Relier ses comptes
+## Linking accounts
 
-Chacun relie ses comptes dans ses réglages (clic sur son pseudo), où chaque marche à suivre est détaillée. Les jeux reconnus arrivent dans la bibliothèque, les autres dans « À vérifier ».
+Each member links their own accounts from their settings (click on your username), where every procedure is explained step by step. Recognised games land in the library, the others in a "to check" list.
 
-| Service | Ce qu'on colle | Temps de jeu |
+| Service | What you paste | Playtime |
 | --- | --- | --- |
-| Steam | l'adresse de son profil (public, « Détails des jeux » compris) | oui |
-| Epic Games | un code affiché par la page de connexion Epic | non |
-| PlayStation | un jeton `npsso` lu sur le site de Sony | oui |
-| Nintendo | un lien copié sur la page de connexion Nintendo | oui |
-| Xbox | une clé personnelle [OpenXBL](https://xbl.io), service tiers gratuit | quand le jeu le déclare |
-| Meta Quest | un cookie lu sur le site de Meta | non |
+| Steam | your profile address (public, "Game details" included) | yes |
+| Epic Games | a code shown by Epic's login page | no |
+| PlayStation | an `npsso` token read on Sony's website | yes |
+| Nintendo | a link copied from Nintendo's login page | yes |
+| Xbox | a personal [OpenXBL](https://xbl.io) key, a free third-party service | when the game reports it |
+| Meta Quest | a cookie read on Meta's website | no |
 
 > [!WARNING]
-> **Seul l'import Steam passe par un accès officiel.** Epic, PlayStation, Nintendo et Meta Quest sont lus par les mêmes chemins que leurs propres applications, sans accord de ces sociétés ; Xbox passe par un service tiers qui voit donc les données du compte. Ces imports peuvent cesser de marcher du jour au lendemain (les jeux déjà importés restent), et leur usage relève des conditions de chaque service : à chacun de voir s'il veut y relier son compte. Les jetons collés sont chiffrés en base avec `SECRET_KEY` et ne quittent le serveur que pour parler au service concerné.
+> **Only the Steam import uses an official API.** Epic, PlayStation, Nintendo and Meta Quest are read through the same endpoints their own apps use, without any agreement from these companies; Xbox goes through a third-party service, which therefore sees the account's data. These imports can stop working overnight (games already imported stay), and using them falls under each service's terms: it is up to each person to decide whether to link their account. Pasted tokens are encrypted in the database with `SECRET_KEY` and only leave the server to talk to the service they belong to.
 
-## Développement
+## Development
 
-Node 24. Un seul conteneur en production : serveur [Hono](https://hono.dev) + SQLite (`node:sqlite`), client React + Vite.
+Node 24. A single container in production: a [Hono](https://hono.dev) server with SQLite (`node:sqlite`), and a React + Vite client.
 
 ```bash
 npm install
-npm run seed   # données de démo pour les membres 1, 2 et 3 (base vide seulement)
-npm run dev    # client sur http://localhost:5185, API sur le port 3005
+npm run seed   # demo data for members 1, 2 and 3 (empty database only)
+npm run dev    # client on http://localhost:5185, API on port 3005
 npm test
 npm run typecheck
 ```
 
-En dev, un utilisateur et deux autres membres fictifs sont posés d'office (`DEV_USER`, `DEV_MEMBERS`), sans connexion. Pour travailler sur les vrais écrans de connexion : `AUTH_MODE=local npm run dev`.
+In development, one user and two other made-up members are set up for you (`DEV_USER`, `DEV_MEMBERS`), with no login. To work on the real sign-in screens: `AUTH_MODE=local npm run dev`.
 
-Les contributions sont les bienvenues ; une traduction de l'interface serait un bon premier chantier.
+Code comments and test names are in French. Contributions are welcome; translating the interface would be a good first project.
 
-## Marques
+## Trademarks
 
-Les logos de plateformes servent uniquement à dire sur quelle machine est un jeu. Ce sont des marques de leurs propriétaires respectifs, avec lesquels Ludorr n'a aucun lien ; leurs sources sont listées dans [`client/src/assets/platforms/SOURCES.md`](client/src/assets/platforms/SOURCES.md). Les données de jeux viennent d'[IGDB](https://www.igdb.com).
+Platform logos are only used to say which machine a game is on. They are trademarks of their respective owners, with whom Ludorr has no affiliation; their sources are listed in [`client/src/assets/platforms/SOURCES.md`](client/src/assets/platforms/SOURCES.md). Game data comes from [IGDB](https://www.igdb.com). The games shown in the screenshots are demo data.
 
-## Licence
+## License
 
 [MIT](LICENSE).
