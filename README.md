@@ -10,6 +10,7 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 
 [![Docker image](https://github.com/nathan71370/ludorr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/ludorr/actions/workflows/docker.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
+[![Buy me a coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-support-black)](https://buymeacoffee.com/AzRoDoRzA)
 
 </div>
 
@@ -117,6 +118,10 @@ npm run typecheck
 In development, one user and two other made-up members are set up for you (`DEV_USER`, `DEV_MEMBERS`), with no login. To work on the real sign-in screens: `AUTH_MODE=local npm run dev`.
 
 Code comments and test names are in French. Each screen keeps its French and English texts side by side at the top of its file (`msgs(…)` in `client/src/i18n.ts`); the server does the same for its messages (`server/src/i18n.ts`). Contributions are welcome, new languages included.
+
+## Support
+
+Ludorr is free and stays that way. If it is useful to you, you can [buy me a coffee](https://buymeacoffee.com/AzRoDoRzA).
 
 ## Trademarks
 
