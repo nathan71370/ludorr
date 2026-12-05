@@ -145,6 +145,21 @@ export type Activity = { id: number; userId: number; pseudo: string; kind: Activ
 /** Un de mes jeux jamais joués, que d'autres membres ont bien noté. */
 export type Suggestion = { entry: Entry; fans: (Who & { rating: number })[] };
 
+/** Ce qu'un membre a fait d'une année. Les heures par année ne sont pas connues : les plateformes ne donnent qu'un total. */
+export type Recap = {
+  year: number;
+  /** années où il s'est passé quelque chose, la plus récente d'abord */
+  years: number[];
+  totals: { added: number; rated: number; finished: number; averageRating: number | null };
+  /** les mieux notés de l'année */
+  best: Entry[];
+  finished: Entry[];
+  genres: { genre: string; games: number }[];
+  /** les membres qui ont noté des jeux cette année ; vide si on est seul */
+  group: (Who & { rated: number; averageRating: number })[];
+  groupFavorite: { game: Game; averageRating: number; raters: number } | null;
+};
+
 export type Features = { igdb: boolean; steam: boolean; epic: boolean; psn: boolean; xbox: boolean; nintendo: boolean; quest: boolean; llm: boolean };
 export type Me = { userId: number; pseudo: string; isAdmin: boolean; avatarUrl: string | null; logoutHref: string | null; authMode: 'sso' | 'local' | 'none'; features: Features; epicLoginUrl: string | null };
 export type MemberSummary = { userId: number; pseudo: string; avatarUrl: string | null; games: number; rated: number; averageRating: number | null };

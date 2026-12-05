@@ -12,6 +12,7 @@ import { Members } from './screens/Members.tsx';
 import { Pending } from './screens/Pending.tsx';
 import { Pick } from './screens/Pick.tsx';
 import { Profile } from './screens/Profile.tsx';
+import { Recap } from './screens/Recap.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { SignIn } from './screens/SignIn.tsx';
 import { Stats } from './screens/Stats.tsx';
@@ -38,7 +39,7 @@ const M = msgs(
     empty: 'Ta bibliothèque est vide.', emptyHint: 'Ajoute un premier jeu, ou relie ton compte Steam dans les réglages.',
     down: 'Ludorr ne répond pas.', retry: 'Réessayer', loading: 'Chargement de ta bibliothèque', nav: 'Navigation principale',
     settingsOf: (pseudo: string) => `Réglages de ${pseudo}`, waiting: (n: number) => `${n} à noter`, back: 'Retour à la bibliothèque',
-    allMembers: 'Tous les membres', ourCommon: 'Nos jeux en commun', wishes: 'Envies',
+    allMembers: 'Tous les membres', ourCommon: 'Nos jeux en commun', wishes: 'Envies', recap: 'Bilan de l’année', recapOf: (year: number) => `Bilan ${year}`, backToStats: 'Retour aux stats',
   },
   {
     library: 'Library', pick: 'What are we playing?', pickShort: 'Play what?', stats: 'Stats', members: 'Members', add: 'Add a game', addShort: 'Add',
@@ -46,7 +47,7 @@ const M = msgs(
     empty: 'Your library is empty.', emptyHint: 'Add a first game, or link your Steam account in the settings.',
     down: 'Ludorr is not responding.', retry: 'Try again', loading: 'Loading your library', nav: 'Main navigation',
     settingsOf: (pseudo) => `${pseudo}’s settings`, waiting: (n) => `${n} to rate`, back: 'Back to the library',
-    allMembers: 'All members', ourCommon: 'Our games in common', wishes: 'Wishlist',
+    allMembers: 'All members', ourCommon: 'Our games in common', wishes: 'Wishlist', recap: 'Year in review', recapOf: (year) => `${year} in review`, backToStats: 'Back to the stats',
   },
 );
 type T = typeof M.fr;
@@ -55,12 +56,12 @@ type Tab = { key: string; label: string; /** libellé de la barre du bas, sur t�
 const tabs = (t: T): Tab[] => [
   { key: 'library', label: t.library, href: '#/', routes: ['library', 'game', 'toRate', 'pending', 'wishes'] },
   { key: 'pick', label: t.pick, short: t.pickShort, href: '#/pioche', routes: ['pick'] },
-  { key: 'stats', label: t.stats, href: '#/stats', routes: ['stats'] },
+  { key: 'stats', label: t.stats, href: '#/stats', routes: ['stats', 'recap'] },
   { key: 'members', label: t.members, href: '#/membres', routes: ['members', 'member', 'common'] },
   { key: 'add', label: t.add, short: t.addShort, href: '#/ajouter', routes: ['add'] },
 ];
 
-const titles = (t: T): Partial<Record<Route['name'], string>> => ({ library: t.myLibrary, game: t.myLibrary, toRate: t.toRate, wishes: t.wishes, pick: t.pick, stats: t.myStats, add: t.add, settings: t.settings, pending: t.pending, members: t.members, member: t.members, common: t.common });
+const titles = (t: T): Partial<Record<Route['name'], string>> => ({ library: t.myLibrary, game: t.myLibrary, toRate: t.toRate, wishes: t.wishes, recap: t.recap, pick: t.pick, stats: t.myStats, add: t.add, settings: t.settings, pending: t.pending, members: t.members, member: t.members, common: t.common });
 
 function Screen({ route }: { route: Route }) {
   const { library, filters, sort, setFilters, setSort } = useLibrary((s) => s);
@@ -72,6 +73,7 @@ function Screen({ route }: { route: Route }) {
     case 'settings': return <Settings />;
     case 'pending': return <Pending />;
     case 'wishes': return <Wishes />;
+    case 'recap': return <Recap year={route.year} />;
     case 'members': return <Members />;
     case 'common': return <CommonGames ids={route.ids} gameEntry={route.game} />;
     case 'member': return <Profile userId={route.id} gameEntry={route.game} />;
@@ -134,6 +136,8 @@ export function App() {
             {(route.name === 'library' || route.name === 'game') && waiting > 0 && <a className="pill" href="#/a-noter">{t.waiting(waiting)}</a>}
             {(route.name === 'library' || route.name === 'game') && <a className="pill" href="#/envies">{t.wishes}</a>}
             {(route.name === 'toRate' || route.name === 'pending' || route.name === 'wishes') && <a className="pill" href="#/">{t.back}</a>}
+            {route.name === 'stats' && <a className="pill" href="#/bilan">{t.recapOf(new Date().getFullYear())}</a>}
+            {route.name === 'recap' && <a className="pill" href="#/stats">{t.backToStats}</a>}
             {route.name === 'members' && <a className="pill" href="#/commun">{t.common}</a>}
             {(route.name === 'member' || route.name === 'common') && <a className="pill" href="#/membres">{t.allMembers}</a>}
             {route.name === 'member' && <a className="pill" href={`#/commun/${route.id}`}>{t.ourCommon}</a>}
