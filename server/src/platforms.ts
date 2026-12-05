@@ -47,5 +47,9 @@ export const PLATFORMS = [
 
 export type PlatformId = (typeof PLATFORMS)[number]['id'];
 
+// Boutiques et machines où un jeu n'existe qu'en téléchargement : pas de case « physique ».
+const DIGITAL_ONLY = new Set<string>(['steam', 'epic', 'battlenet', 'xbox_pc', 'quest', 'ios', 'android']);
+export const canBePhysical = (id: string): boolean => !DIGITAL_ONLY.has(id);
+
 const IDS = new Set<string>(PLATFORMS.map((p) => p.id));
 export const isPlatform = (v: unknown): v is PlatformId => typeof v === 'string' && IDS.has(v);

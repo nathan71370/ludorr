@@ -84,10 +84,10 @@ test('une plateforme inconnue ou un jeu inconnu est refusé', async () => {
 
 test('« je ne l’ai plus » et « physique » se règlent par plateforme', async () => {
   const r = rig();
-  const id = await add(r, game(r, 'Beat Saber'), ['quest']);
-  const res = await r.put(`/api/entries/${id}/ownerships/quest`, { stillOwned: false, physical: true });
+  const id = await add(r, game(r, 'Hades'), ['switch']);
+  const res = await r.put(`/api/entries/${id}/ownerships/switch`, { stillOwned: false, physical: true });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.ownerships.map((o: any) => [o.platform, o.stillOwned, o.physical]), [['quest', false, true]]);
+  assert.deepEqual(res.body.ownerships.map((o: any) => [o.platform, o.stillOwned, o.physical]), [['switch', false, true]]);
 });
 
 test('retirer la dernière plateforme garde la fiche et sa note', async () => {
@@ -216,4 +216,14 @@ test('décocher « j’y ai joué » efface un avancement qui suppose d’avoir 
   const res = await r.patch(`/api/entries/${id}`, { played: false });
   assert.equal(res.body.played, false);
   assert.equal(res.body.progress, null);
+});
+
+test('une boutique en ligne n\'a pas de version physique : la case est ignorée', async () => {
+  const r = rig();
+  const res = await r.post('/api/entries', { gameId: game(r, 'Hades'), platforms: [{ platform: 'steam', physical: true }, { platform: 'switch', physical: true }] });
+  assert.deepEqual(res.body.ownerships.map((o: any) => [o.platform, o.physical]), [['steam', false], ['switch', true]]);
+  const put = await r.put(`/api/entries/${res.body.id}/ownerships/epic`, { physical: true });
+  assert.equal(put.body.ownerships.find((o: any) => o.platform === 'epic').physical, false);
+  const again = await r.put(`/api/entries/${res.body.id}/ownerships/steam`, { physical: true });
+  assert.equal(again.body.ownerships.find((o: any) => o.platform === 'steam').physical, false);
 });

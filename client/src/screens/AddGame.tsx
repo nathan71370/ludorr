@@ -5,7 +5,7 @@ import { PlatformGlyph } from '../components/PlatformBadge.tsx';
 import { msgs, tr } from '../i18n.ts';
 import { ALL_GENRES, ALL_MODES, genreLabel, modeLabel, yearOf } from '../labels.ts';
 import { libraryStore, useLibrary, useMe } from '../state.ts';
-import { PLATFORMS, type IgdbGame, type PlatformId } from '../types.ts';
+import { PLATFORMS, canBePhysical, type IgdbGame, type PlatformId } from '../types.ts';
 import { likelyPlatforms } from '../platformPick.ts';
 
 const M = msgs(
@@ -138,7 +138,7 @@ export function AddGame() {
       <p className="more-title">{t.whichPlatform}</p>
       <PlatformPicker hints={hints} chosen={chosen} onToggle={toggle} />
       <div className="add-opts">
-        <label className="check"><input type="checkbox" checked={physical} onChange={(e) => setPhysical(e.target.checked)} />{t.physical}</label>
+        {chosen.some(canBePhysical) && <label className="check"><input type="checkbox" checked={physical} onChange={(e) => setPhysical(e.target.checked)} />{t.physical}</label>}
         <label className="check"><input type="checkbox" checked={gone} onChange={(e) => { setGone(e.target.checked); if (e.target.checked) setPlayed(true); }} />{t.gone}</label>
         <label className="check"><input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />{t.played}</label>
       </div>

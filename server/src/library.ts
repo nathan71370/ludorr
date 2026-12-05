@@ -7,7 +7,7 @@ import { forgetActivity, logActivity } from './activity.ts';
 import { viewerOf } from './auth.ts';
 import { launchUrl } from './launch.ts';
 import { gameById, gameOf, type GameRow } from './games.ts';
-import { isPlatform, type PlatformId } from './platforms.ts';
+import { canBePhysical, isPlatform, type PlatformId } from './platforms.ts';
 import { PROGRESS, type Entry, type Opinion, type Ownership, type Progress, type Source } from './types.ts';
 
 type EntryRow = GameRow & { entry_id: number; rating: number | null; review: string | null; played: number; progress: Progress | null; created_at: number; updated_at: number; rated_at: number | null };
@@ -81,7 +81,7 @@ export function addOwnership(db: DatabaseSync, entryId: number, o: OwnershipInpu
   const known = db.prepare('SELECT id FROM ownerships WHERE entry_id = ? AND platform = ?').get(entryId, o.platform) as { id: number } | undefined;
   if (!known) {
     db.prepare('INSERT INTO ownerships (entry_id, platform, source, external_id, still_owned, physical, playtime_minutes, last_played_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(entryId, o.platform, o.source ?? 'manual', o.externalId ?? null, o.stillOwned === false ? 0 : 1, o.physical ? 1 : 0, o.playtimeMinutes ?? null, o.lastPlayedAt ?? null);
+      .run(entryId, o.platform, o.source ?? 'manual', o.externalId ?? null, o.stillOwned === false ? 0 : 1, o.physical && canBePhysical(o.platform) ? 1 : 0, o.playtimeMinutes ?? null, o.lastPlayedAt ?? null);
     return 'added';
   }
   if (o.source && o.source !== 'manual') {
@@ -174,7 +174,7 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     if (typeof b.stillOwned === 'boolean') db.prepare('UPDATE ownerships SET still_owned = ? WHERE entry_id = ? AND platform = ?').run(b.stillOwned ? 1 : 0, e.id, platform);
     // Un jeu qu’on n’a plus, on y a joué : la case se coche d’elle-même (et se décoche à la main).
     if (b.stillOwned === false) db.prepare('UPDATE entries SET played = 1 WHERE id = ?').run(e.id);
-    if (typeof b.physical === 'boolean') db.prepare('UPDATE ownerships SET physical = ? WHERE entry_id = ? AND platform = ?').run(b.physical ? 1 : 0, e.id, platform);
+    if (typeof b.physical === 'boolean') db.prepare('UPDATE ownerships SET physical = ? WHERE entry_id = ? AND platform = ?').run(b.physical && canBePhysical(platform) ? 1 : 0, e.id, platform);
     return c.json(entryFor(db, viewerOf(c).userId, e.id));
   });
 

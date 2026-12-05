@@ -151,7 +151,11 @@ a.nav-me:hover, a.nav-me[aria-current='page'] { color: var(--ink); background: v
 .review { white-space: pre-wrap; }
 .summary { font-size: 14px; }
 .owns { display: grid; gap: 8px; margin-bottom: 10px; }
-.owns li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.owns li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.owns-state { flex: 1; min-width: 0; font-size: 13px; }
+.owns-open { text-decoration: none; }
+.owns-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 10px; border-radius: 10px; background: var(--sunk); }
+.owns-edit .link { margin-left: auto; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .check input { width: 16px; height: 16px; accent-color: var(--action); }
 .opinions { display: grid; gap: 12px; }
