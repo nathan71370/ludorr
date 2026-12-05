@@ -355,3 +355,25 @@ code { font-size: 0.92em; padding: 1px 5px; border-radius: 4px; background: var(
 .lang-switch { display: flex; gap: 6px; }
 .signin-tools { display: flex; gap: 10px; align-items: center; justify-self: end; }
 .signin-tools .theme-toggle { margin-left: 0; }
+
+/* Listes en lignes : envies, fil d'activité. */
+.section-title { font: 800 20px/1.2 var(--display); margin: 28px 0 12px; }
+.wishes > section:first-child .section-title { margin-top: 0; }
+.rows { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.rows > li { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 10px; border-radius: 14px; background: var(--surface); }
+.rows-tight > li { grid-template-columns: 36px 1fr; padding: 8px 10px; }
+.row-art { container-type: inline-size; }
+.row-text { display: grid; gap: 2px; min-width: 0; font-size: 14.5px; }
+.row-text > b { font-size: 15.5px; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.row-pick { display: grid; gap: 8px; margin-top: 8px; }
+.feed { margin-top: 12px; max-width: 720px; }
+.feed-who { font-weight: 700; }
+.feed-who:hover { text-decoration: underline; }
+.suggestions { margin-top: 24px; }
+.fans { font-size: 12.5px; line-height: 1.3; }
+.add-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+@media (max-width: 560px) {
+  .rows > li { grid-template-columns: 44px 1fr; }
+  .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}

@@ -9,6 +9,7 @@ import type { Member, MembersResolver } from './members.ts';
 import { registerGames } from './games.ts';
 import { registerLibrary } from './library.ts';
 import { registerPick } from './pick.ts';
+import { registerSocial } from './social.ts';
 import { registerStats } from './stats.ts';
 import { registerSync, type SyncApi } from './sync.ts';
 import type { AccountSource } from './accounts.ts';
@@ -169,4 +170,4 @@ export function createApp(opts: AppOptions): Hono {
 }
 
 /** Modules de routes, ajoutés au fil des fonctions. */
-const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick];
+const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial];

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Suggestions } from './Suggestions.tsx';
 import { api, ApiError } from '../api.ts';
 import { Cover } from '../components/Cover.tsx';
 import { ownershipsInOrder } from '../libraryView.ts';
@@ -127,6 +128,7 @@ export function Pick() {
         </div>
       )}
       {!me.features.llm && !result && <p className="note">{t.keywordsNote}</p>}
+      {!result && me.authMode !== 'none' && <Suggestions />}
       {error && <p className="note" role="alert">{error}</p>}
 
       {result && (

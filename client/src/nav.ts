@@ -3,7 +3,7 @@ import { parseIds } from './common.ts';
 
 export type Route =
   | { name: 'library' } | { name: 'game'; id: number } | { name: 'add' } | { name: 'toRate' } | { name: 'pick' } | { name: 'stats' }
-  | { name: 'members' } | { name: 'member'; id: number; game?: number } | { name: 'settings' } | { name: 'pending' }
+  | { name: 'members' } | { name: 'member'; id: number; game?: number } | { name: 'settings' } | { name: 'pending' } | { name: 'wishes' }
   /** les jeux que j'ai en commun avec ces membres */
   | { name: 'common'; ids: number[]; game?: number };
 
@@ -21,6 +21,7 @@ export function parse(hash: string): Route {
     case 'commun': return { name: 'common', ids: parseIds(b), game: c === 'jeu' && Number.isInteger(Number(d)) ? Number(d) : undefined };
     case 'reglages': return { name: 'settings' };
     case 'a-verifier': return { name: 'pending' };
+    case 'envies': return { name: 'wishes' };
     default: return { name: 'library' };
   }
 }

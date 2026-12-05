@@ -13,7 +13,7 @@ const M = msgs(
     platforms: 'Plateformes', allMachines: 'Toutes les machines',
     failed: 'Le jeu n’a pas pu être ajouté. Réessaie.',
     whichGenre: 'Quel genre de jeu ?', genres: 'Genres', soloOrMulti: 'Solo ou à plusieurs ?', modes: 'Modes de jeu',
-    whichPlatform: 'Sur quelle plateforme ?', physical: 'Version physique', gone: 'Je ne l’ai plus', played: 'J’y ai joué',
+    whichPlatform: 'Sur quelle plateforme ?', physical: 'Version physique', gone: 'Je ne l’ai plus', played: 'J’y ai joué', wish: 'Je ne l’ai pas, mais je le veux', wished: (name: string) => `« ${name} » est dans tes envies.`,
     adding: 'Ajout en cours', add: 'Ajouter à ma bibliothèque',
     name: 'Nom du jeu', nameToAdd: 'Nom du jeu à ajouter',
     added: (name: string) => `« ${name} » est dans ta bibliothèque. Tu peux en chercher un autre.`,
@@ -28,7 +28,7 @@ const M = msgs(
     platforms: 'Platforms', allMachines: 'All machines',
     failed: 'The game could not be added. Try again.',
     whichGenre: 'What kind of game?', genres: 'Genres', soloOrMulti: 'Solo or with others?', modes: 'Game modes',
-    whichPlatform: 'On which platform?', physical: 'Physical copy', gone: 'I no longer own it', played: 'I’ve played it',
+    whichPlatform: 'On which platform?', physical: 'Physical copy', gone: 'I no longer own it', played: 'I’ve played it', wish: 'I don’t own it, but I want it', wished: (name) => `“${name}” is on your wishlist.`,
     adding: 'Adding', add: 'Add to my library',
     name: 'Game name', nameToAdd: 'Name of the game to add',
     added: (name) => `“${name}” is in your library. You can search for another one.`,
@@ -99,7 +99,21 @@ export function AddGame() {
     try {
       const { gameId } = await getGameId();
       libraryStore.getState().put(await api.addEntry(gameId, chosen.map((platform) => ({ platform, stillOwned: !gone, physical })), played));
-      setAdded(name);
+      setAdded(t.added(name));
+      setOpen(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.failed);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const wish = async (name: string, getGameId: () => Promise<{ gameId: number }>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const { gameId } = await getGameId();
+      await api.wish(gameId);
+      setAdded(t.wished(name));
       setOpen(null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.failed);
@@ -129,7 +143,10 @@ export function AddGame() {
         <label className="check"><input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />{t.played}</label>
       </div>
       {error && <p className="note" role="alert">{error}</p>}
-      <button type="button" className="btn" disabled={!chosen.length || saving} onClick={() => void save(name, getGameId)}>{saving ? t.adding : t.add}</button>
+      <div className="add-actions">
+        <button type="button" className="btn" disabled={!chosen.length || saving} onClick={() => void save(name, getGameId)}>{saving ? t.adding : t.add}</button>
+        <button type="button" className="link" disabled={saving} onClick={() => void wish(name, getGameId)}>{t.wish}</button>
+      </div>
     </div>
   );
   const custom = q.trim();
@@ -137,7 +154,7 @@ export function AddGame() {
   return (
     <div className="add">
       <input className="field add-input" type="search" autoFocus placeholder={me.features.igdb ? t.name : t.nameToAdd} aria-label={t.name} value={q} onChange={(e) => { setQ(e.target.value); setAdded(null); }} />
-      {added && <p className="note" role="status">{t.added(added)}</p>}
+      {added && <p className="note" role="status">{added}</p>}
       {!me.features.igdb && <p className="note">{t.noDatabase}</p>}
       {state === 'down' && <p className="note" role="alert">{t.down}</p>}
       {state === 'searching' && !results && <p className="muted" aria-busy="true">{t.searching}</p>}

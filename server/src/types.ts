@@ -129,6 +129,15 @@ export type Stats = {
   top: Entry[];
 };
 
+export type Who = { userId: number; pseudo: string };
+/** Un jeu voulu par moi ou par un autre membre. */
+export type Wish = { game: Game; mine: boolean; iOwn: boolean; wantedBy: Who[]; ownedBy: Who[]; createdAt: number };
+export type ActivityKind = 'added' | 'rated' | 'reviewed' | 'progress' | 'wished';
+/** `value` : la note pour « rated », l'avancement pour « progress ». */
+export type Activity = { id: number; userId: number; pseudo: string; kind: ActivityKind; value: string | null; at: number; game: Game };
+/** Un de mes jeux jamais joués, que d'autres membres ont bien noté. */
+export type Suggestion = { entry: Entry; fans: (Who & { rating: number })[] };
+
 export type Features = { igdb: boolean; steam: boolean; epic: boolean; psn: boolean; xbox: boolean; nintendo: boolean; quest: boolean; llm: boolean };
 export type Me = { userId: number; pseudo: string; isAdmin: boolean; avatarUrl: string | null; logoutHref: string | null; authMode: 'sso' | 'local' | 'none'; features: Features; epicLoginUrl: string | null };
 export type MemberSummary = { userId: number; pseudo: string; avatarUrl: string | null; games: number; rated: number; averageRating: number | null };

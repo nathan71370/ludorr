@@ -5,7 +5,7 @@ const M = msgs(
   { network: 'Connexion impossible. Vérifie ton réseau.', error: (status: number) => `Erreur ${status}` },
   { network: 'Could not connect. Check your network.', error: (status) => `Error ${status}` },
 );
-import type { Entry, IgdbGame, LinkInfo, Me, MemberSummary, Opinion, Pending, PickFilters, PickResult, PlatformId, Progress, Provider, Stats, SyncJob, Vocabulary } from './types.ts';
+import type { Activity, Entry, IgdbGame, LinkInfo, Me, MemberSummary, Opinion, Pending, PickFilters, PickResult, PlatformId, Progress, Provider, Stats, Suggestion, SyncJob, Vocabulary, Wish } from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -74,6 +74,11 @@ export const api = {
   resolvePending: (id: number, igdbId: number) => call<Entry>('POST', `/api/pending/${id}/resolve`, { igdbId }),
   keepPending: (id: number) => call<Entry>('POST', `/api/pending/${id}/resolve`, { asIs: true }),
   ignorePending: (id: number) => call<{ ok: true }>('POST', `/api/pending/${id}/ignore`),
+  wishes: () => call<Wish[]>('GET', '/api/wishes'),
+  wish: (gameId: number) => call<{ ok: true }>('POST', '/api/wishes', { gameId }),
+  unwish: (gameId: number) => call<{ ok: true }>('DELETE', `/api/wishes/${gameId}`),
+  activity: () => call<Activity[]>('GET', '/api/activity'),
+  suggestions: () => call<Suggestion[]>('GET', '/api/suggestions'),
   vocabulary: () => call<Vocabulary>('GET', '/api/pick/vocabulary'),
   pick: (req: { sentence?: string; filters?: PickFilters; exclude?: number[] }) => call<PickResult>('POST', '/api/pick', req),
 };

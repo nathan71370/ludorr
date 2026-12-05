@@ -2,6 +2,7 @@ import { m } from './i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Hono } from 'hono';
 import { body, fail, type Ctx } from './app.ts';
+import { forgetActivity, logActivity } from './activity.ts';
 import { viewerOf } from './auth.ts';
 import { gameById, gameOf, type GameRow } from './games.ts';
 import { isPlatform, type PlatformId } from './platforms.ts';
@@ -102,7 +103,11 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     if (!raw.length || !raw.every((p) => p && isPlatform(p.platform))) return fail(c, 400, 'plateforme_invalide');
     if (!Number.isInteger(gameId) || !gameById(db, gameId)) return fail(c, 404, 'jeu_inconnu');
     const me = viewerOf(c).userId;
-    const { id } = ensureEntry(db, me, gameId, now());
+    const { id, created } = ensureEntry(db, me, gameId, now());
+    if (created) logActivity(db, me, gameId, 'added', null, now());
+    // On l'a : ce n'est plus une envie.
+    db.prepare('DELETE FROM wishes WHERE user_id = ? AND game_id = ?').run(me, gameId);
+    forgetActivity(db, me, gameId, 'wished');
     for (const p of raw) addOwnership(db, id, { platform: p.platform as PlatformId, stillOwned: p.stillOwned !== false, physical: p.physical === true });
     if (b.played === true) db.prepare('UPDATE entries SET played = 1 WHERE id = ?').run(id);
     return c.json(entryFor(db, me, id));
@@ -113,14 +118,17 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     if (!e) return fail(c, 404, 'fiche_inconnue');
     const b = await body(c);
     const t = now();
+    const me = viewerOf(c).userId;
     if ('rating' in b) {
       if (b.rating !== null && !validRating(b.rating)) return fail(c, 400, 'note_invalide', m('La note va de 0 à 10, par demi-points.', 'Scores go from 0 to 10, in half points.'));
       db.prepare('UPDATE entries SET rating = ?, rated_at = ?, played = CASE WHEN ? IS NULL THEN played ELSE 1 END WHERE id = ?').run(b.rating, b.rating === null ? null : t, b.rating, e.id);
+      if (b.rating === null) forgetActivity(db, me, e.game.id, 'rated'); else logActivity(db, me, e.game.id, 'rated', String(b.rating), t);
     }
     if ('review' in b) {
       if (b.review !== null && typeof b.review !== 'string') return fail(c, 400, 'avis_invalide');
       const review = typeof b.review === 'string' ? b.review.trim().slice(0, 5000) : '';
       db.prepare('UPDATE entries SET review = ?, played = CASE WHEN ? = 1 THEN 1 ELSE played END WHERE id = ?').run(review || null, review ? 1 : 0, e.id);
+      if (review) logActivity(db, me, e.game.id, 'reviewed', null, t); else forgetActivity(db, me, e.game.id, 'reviewed');
     }
     if ('played' in b) {
       if (typeof b.played !== 'boolean') return fail(c, 400, 'joue_invalide');
@@ -130,6 +138,7 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     if ('progress' in b) {
       if (b.progress !== null && !PROGRESS.includes(b.progress as Progress)) return fail(c, 400, 'avancement_invalide');
       db.prepare("UPDATE entries SET progress = ?, played = CASE WHEN ? IN ('playing', 'finished', 'dropped') THEN 1 ELSE played END WHERE id = ?").run(b.progress as string | null, b.progress as string | null, e.id);
+      if (b.progress === null) forgetActivity(db, me, e.game.id, 'progress'); else logActivity(db, me, e.game.id, 'progress', b.progress as string, t);
     }
     db.prepare('UPDATE entries SET updated_at = ? WHERE id = ?').run(t, e.id);
     return c.json(entryFor(db, viewerOf(c).userId, e.id));
@@ -142,6 +151,7 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     db.prepare("INSERT OR IGNORE INTO exclusions (user_id, source, external_id) SELECT ?, source, external_id FROM ownerships WHERE entry_id = ? AND source != 'manual' AND external_id IS NOT NULL").run(viewerOf(c).userId, e.id);
     db.prepare('INSERT OR IGNORE INTO exclusions (user_id, source, external_id) SELECT user_id, source, external_id FROM import_aliases WHERE entry_id = ?').run(e.id);
     db.prepare('DELETE FROM entries WHERE id = ?').run(e.id);
+    forgetActivity(db, viewerOf(c).userId, e.game.id);
     return c.json({ ok: true });
   });
 

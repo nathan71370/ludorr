@@ -97,5 +97,24 @@ export function openDb(path: string): DatabaseSync {
   if (!has('import_pending', 'played')) db.exec('ALTER TABLE import_pending ADD COLUMN played INTEGER NOT NULL DEFAULT 0');
   // Où le membre en est du jeu : playing, finished, dropped, backlog, ou rien.
   if (!has('entries', 'progress')) db.exec('ALTER TABLE entries ADD COLUMN progress TEXT');
+  db.exec(`
+    -- Jeux qu'un membre veut sans les avoir.
+    CREATE TABLE IF NOT EXISTS wishes (
+      user_id INTEGER NOT NULL,
+      game_id INTEGER NOT NULL REFERENCES games(id),
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, game_id)
+    );
+    -- Gestes des membres, pour le fil d'activité : added, rated, reviewed, progress, wished.
+    CREATE TABLE IF NOT EXISTS activity (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      game_id INTEGER NOT NULL REFERENCES games(id),
+      kind TEXT NOT NULL,
+      value TEXT,
+      at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS activity_at ON activity(at);
+  `);
   return db;
 }
