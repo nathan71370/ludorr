@@ -171,3 +171,24 @@ test('les avis des autres : ni le mien, ni ceux de non-membres, ni les fiches vi
   const res = await r.get(`/api/games/${g}/opinions`);
   assert.deepEqual(res.body, [{ userId: 2, pseudo: 'Bob', rating: 6, review: 'Bof' }]);
 });
+
+test('à l’ajout, on peut dire qu’on y a déjà joué', async () => {
+  const r = rig();
+  const yes = await r.post('/api/entries', { gameId: game(r, 'Hades'), platforms: [{ platform: 'steam' }], played: true });
+  assert.equal(yes.body.played, true);
+  assert.equal(yes.body.neverPlayed, false);
+  const no = await r.post('/api/entries', { gameId: game(r, 'Celeste'), platforms: [{ platform: 'steam', stillOwned: false }] });
+  assert.equal(no.body.played, false);
+});
+
+test('cocher « je ne l’ai plus » sur une fiche coche « j’y ai joué », qu’on peut décocher ensuite', async () => {
+  const r = rig();
+  const id = await add(r, game(r, 'Hades'));
+  const physical = await r.put(`/api/entries/${id}/ownerships/steam`, { physical: true });
+  assert.equal(physical.body.played, false);
+  const gone = await r.put(`/api/entries/${id}/ownerships/steam`, { stillOwned: false });
+  assert.equal(gone.body.played, true);
+  assert.equal((await r.patch(`/api/entries/${id}`, { played: false })).body.played, false);
+  const back = await r.put(`/api/entries/${id}/ownerships/steam`, { stillOwned: true });
+  assert.equal(back.body.played, false);
+});

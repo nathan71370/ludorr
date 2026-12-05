@@ -12,7 +12,7 @@ const M = msgs(
     platforms: 'Plateformes', allMachines: 'Toutes les machines',
     failed: 'Le jeu n’a pas pu être ajouté. Réessaie.',
     whichGenre: 'Quel genre de jeu ?', genres: 'Genres', soloOrMulti: 'Solo ou à plusieurs ?', modes: 'Modes de jeu',
-    whichPlatform: 'Sur quelle plateforme ?', physical: 'Version physique', gone: 'Je ne l’ai plus',
+    whichPlatform: 'Sur quelle plateforme ?', physical: 'Version physique', gone: 'Je ne l’ai plus', played: 'J’y ai joué',
     adding: 'Ajout en cours', add: 'Ajouter à ma bibliothèque',
     name: 'Nom du jeu', nameToAdd: 'Nom du jeu à ajouter',
     added: (name: string) => `« ${name} » est dans ta bibliothèque. Tu peux en chercher un autre.`,
@@ -27,7 +27,7 @@ const M = msgs(
     platforms: 'Platforms', allMachines: 'All machines',
     failed: 'The game could not be added. Try again.',
     whichGenre: 'What kind of game?', genres: 'Genres', soloOrMulti: 'Solo or with others?', modes: 'Game modes',
-    whichPlatform: 'On which platform?', physical: 'Physical copy', gone: 'I no longer own it',
+    whichPlatform: 'On which platform?', physical: 'Physical copy', gone: 'I no longer own it', played: 'I’ve played it',
     adding: 'Adding', add: 'Add to my library',
     name: 'Game name', nameToAdd: 'Name of the game to add',
     added: (name) => `“${name}” is in your library. You can search for another one.`,
@@ -69,6 +69,7 @@ export function AddGame() {
   const [chosen, setChosen] = useState<PlatformId[]>([]);
   const [gone, setGone] = useState(false);
   const [physical, setPhysical] = useState(false);
+  const [played, setPlayed] = useState(false);
   // jeu ajouté à la main : genres et modes choisis par le membre, pour qu'il compte dans les filtres, les stats et la pioche
   const [genres, setGenres] = useState<string[]>([]);
   const [modes, setModes] = useState<string[]>([]);
@@ -88,7 +89,7 @@ export function AddGame() {
     return () => { alive = false; clearTimeout(timer); };
   }, [q, me.features.igdb]);
 
-  const pick = (id: number | 'custom') => { setOpen(open === id ? null : id); setChosen([]); setGone(false); setPhysical(false); setGenres([]); setModes([]); setError(null); };
+  const pick = (id: number | 'custom') => { setOpen(open === id ? null : id); setChosen([]); setGone(false); setPhysical(false); setPlayed(false); setGenres([]); setModes([]); setError(null); };
   const flip = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const toggle = (p: PlatformId) => setChosen(chosen.includes(p) ? chosen.filter((x) => x !== p) : [...chosen, p]);
   const save = async (name: string, getGameId: () => Promise<{ gameId: number }>) => {
@@ -96,7 +97,7 @@ export function AddGame() {
     setError(null);
     try {
       const { gameId } = await getGameId();
-      libraryStore.getState().put(await api.addEntry(gameId, chosen.map((platform) => ({ platform, stillOwned: !gone, physical }))));
+      libraryStore.getState().put(await api.addEntry(gameId, chosen.map((platform) => ({ platform, stillOwned: !gone, physical })), played));
       setAdded(name);
       setOpen(null);
     } catch (err) {
@@ -123,7 +124,8 @@ export function AddGame() {
       <PlatformPicker hints={hints} chosen={chosen} onToggle={toggle} />
       <div className="add-opts">
         <label className="check"><input type="checkbox" checked={physical} onChange={(e) => setPhysical(e.target.checked)} />{t.physical}</label>
-        <label className="check"><input type="checkbox" checked={gone} onChange={(e) => setGone(e.target.checked)} />{t.gone}</label>
+        <label className="check"><input type="checkbox" checked={gone} onChange={(e) => { setGone(e.target.checked); if (e.target.checked) setPlayed(true); }} />{t.gone}</label>
+        <label className="check"><input type="checkbox" checked={played} onChange={(e) => setPlayed(e.target.checked)} />{t.played}</label>
       </div>
       {error && <p className="note" role="alert">{error}</p>}
       <button type="button" className="btn" disabled={!chosen.length || saving} onClick={() => void save(name, getGameId)}>{saving ? t.adding : t.add}</button>

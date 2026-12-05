@@ -51,7 +51,7 @@ export const api = {
   createInvite: (userId?: number) => call<{ token: string; expiresAt: number }>('POST', '/api/auth/invites', userId ? { userId } : {}),
   changePassword: (current: string, next: string) => call<{ ok: true }>('POST', '/api/auth/password', { current, next }),
   library: (userId?: number) => call<Entry[]>('GET', `/api/library${user(userId)}`),
-  addEntry: (gameId: number, platforms: PlatformChoice[]) => call<Entry>('POST', '/api/entries', { gameId, platforms }),
+  addEntry: (gameId: number, platforms: PlatformChoice[], played = false) => call<Entry>('POST', '/api/entries', { gameId, platforms, played }),
   patchEntry: (id: number, patch: { rating?: number | null; review?: string | null; played?: boolean }) => call<Entry>('PATCH', `/api/entries/${id}`, patch),
   deleteEntry: (id: number) => call<{ ok: true }>('DELETE', `/api/entries/${id}`),
   setOwnership: (id: number, platform: PlatformId, o: { stillOwned?: boolean; physical?: boolean }) => call<Entry>('PUT', `/api/entries/${id}/ownerships/${platform}`, o),

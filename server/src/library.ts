@@ -103,6 +103,7 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     const me = viewerOf(c).userId;
     const { id } = ensureEntry(db, me, gameId, now());
     for (const p of raw) addOwnership(db, id, { platform: p.platform as PlatformId, stillOwned: p.stillOwned !== false, physical: p.physical === true });
+    if (b.played === true) db.prepare('UPDATE entries SET played = 1 WHERE id = ?').run(id);
     return c.json(entryFor(db, me, id));
   });
 
@@ -146,6 +147,8 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     const b = await body(c);
     addOwnership(db, e.id, { platform, stillOwned: b.stillOwned !== false, physical: b.physical === true });
     if (typeof b.stillOwned === 'boolean') db.prepare('UPDATE ownerships SET still_owned = ? WHERE entry_id = ? AND platform = ?').run(b.stillOwned ? 1 : 0, e.id, platform);
+    // Un jeu qu’on n’a plus, on y a joué : la case se coche d’elle-même (et se décoche à la main).
+    if (b.stillOwned === false) db.prepare('UPDATE entries SET played = 1 WHERE id = ?').run(e.id);
     if (typeof b.physical === 'boolean') db.prepare('UPDATE ownerships SET physical = ? WHERE entry_id = ? AND platform = ?').run(b.physical ? 1 : 0, e.id, platform);
     return c.json(entryFor(db, viewerOf(c).userId, e.id));
   });
