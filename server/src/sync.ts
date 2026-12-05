@@ -244,6 +244,8 @@ export function epicRunner(ctx: Ctx, session: EpicSession): Runner {
         job.updated += res.updated;
         job.pending += res.pending;
       }
+      // Ce qu'il faut pour lancer le jeu depuis sa fiche, y compris pour les jeux importés avant.
+      if (g.launchRef) db.prepare("UPDATE ownerships SET launch_ref = ? WHERE source = 'epic' AND external_id = ? AND entry_id IN (SELECT id FROM entries WHERE user_id = ?)").run(g.launchRef, g.id, userId);
       job.done++;
     }
   };

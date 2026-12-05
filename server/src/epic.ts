@@ -108,14 +108,14 @@ export function createEpic({ fetch: f = fetch, concurrency = 6 }: { fetch?: type
         if (!cursor) break;
       }
       const todo = [...records.values()];
-      const games: { id: string; title: string }[] = [];
+      const games: { id: string; title: string; launchRef?: string }[] = [];
       const worker = async () => {
         for (let r = todo.pop(); r; r = todo.pop()) {
           const id = r.catalogItemId!;
           const j = await get(`${CATALOG}/${encodeURIComponent(r.namespace!)}/bulk/items?${new URLSearchParams({ id, includeDLCDetails: 'true', includeMainGameDetails: 'true', country: 'US', locale: 'en' })}`, accessToken);
           const item = j?.[id] as CatalogItem | undefined;
           if (!item?.title || item.mainGameItem || item.categories?.some((c) => c.path === 'mods')) continue;
-          games.push({ id, title: item.title });
+          games.push({ id, title: item.title, launchRef: `${r.namespace}:${id}:${r.appName}` });
         }
       };
       await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));

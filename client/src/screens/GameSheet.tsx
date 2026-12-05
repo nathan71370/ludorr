@@ -15,6 +15,7 @@ const M = msgs(
     theirRating: (name: string) => `La note de ${name}`, myRating: 'Ma note', theirReview: (name: string) => `L’avis de ${name}`, myReview: 'Mon avis',
     noReview: 'Pas d’avis écrit.', reviewPlaceholder: 'Ce que j’en ai pensé',
     platforms: 'Plateformes', physicalLower: 'physique', goneLower: 'ne l’a plus', gone: 'Je ne l’ai plus', physical: 'Physique',
+    openIn: (name: string) => `Ouvrir dans ${name}`,
     remove: 'Retirer', removePlatform: (name: string) => `Retirer ${name}`, noPlatform: 'Aucune plateforme.', addPlatform: 'Ajouter une plateforme',
     lists: 'Mes listes', noLists: 'Créer une liste',
     progress: 'Où j’en suis', theirProgress: (name: string) => `Où en est ${name}`,
@@ -26,6 +27,7 @@ const M = msgs(
     theirRating: (name) => `${name}’s score`, myRating: 'My score', theirReview: (name) => `${name}’s review`, myReview: 'My review',
     noReview: 'No written review.', reviewPlaceholder: 'What I thought of it',
     platforms: 'Platforms', physicalLower: 'physical', goneLower: 'no longer owns it', gone: 'I no longer own it', physical: 'Physical',
+    openIn: (name) => `Open in ${name}`,
     remove: 'Remove', removePlatform: (name) => `Remove ${name}`, noPlatform: 'No platform.', addPlatform: 'Add a platform',
     lists: 'My lists', noLists: 'Create a list',
     progress: 'Where I’m at', theirProgress: (name) => `Where ${name} is at`,
@@ -115,6 +117,7 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
                 <PlatformBadge id={o.platform} gone={!o.stillOwned} />
                 {readOnly ? <span className="muted">{[o.physical && t.physicalLower, !o.stillOwned && t.goneLower].filter(Boolean).join(', ')}</span> : (
                   <>
+                    {o.launchUrl && <a className="link launch" href={o.launchUrl}>{t.openIn(o.platform === 'xbox_pc' ? 'Xbox' : platformLabel(o.platform))}</a>}
                     <label className="check"><input type="checkbox" checked={!o.stillOwned} onChange={(e) => void api.setOwnership(entry.id, o.platform, { stillOwned: !e.target.checked }).then(put)} />{t.gone}</label>
                     <label className="check"><input type="checkbox" checked={o.physical} onChange={(e) => void api.setOwnership(entry.id, o.platform, { physical: e.target.checked }).then(put)} />{t.physical}</label>
                     <button type="button" className="link" onClick={() => void api.removeOwnership(entry.id, o.platform).then(put)} aria-label={t.removePlatform(platformLabel(o.platform))}>{t.remove}</button>

@@ -55,7 +55,7 @@ test('relier Steam importe la bibliothèque et met de côté ce qui n’est pas 
   assert.deepEqual([job.state, job.total, job.added, job.pending], ['done', 3, 2, 1]);
   const lib = (await w.r.get('/api/library')).body;
   assert.deepEqual(lib.map((e: any) => e.game.name), ['Hades', 'Portal 2']);
-  assert.deepEqual(lib[1].ownerships, [{ platform: 'steam', source: 'steam', stillOwned: true, physical: false, playtimeMinutes: 615, lastPlayedAt: null }]);
+  assert.deepEqual(lib[1].ownerships, [{ platform: 'steam', source: 'steam', stillOwned: true, physical: false, playtimeMinutes: 615, lastPlayedAt: null, launchUrl: 'steam://nav/games/details/620' }]);
   const pending = (await w.r.get('/api/pending')).body;
   assert.equal(pending.length, 1);
   assert.equal(pending[0].title, 'Obscur');

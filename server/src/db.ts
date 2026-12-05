@@ -98,6 +98,7 @@ export function openDb(path: string): DatabaseSync {
   // Où le membre en est du jeu : playing, finished, dropped, backlog, ou rien.
   if (!has('entries', 'progress')) db.exec('ALTER TABLE entries ADD COLUMN progress TEXT');
   // Durée pour finir le jeu d'après la base de jeux, et quand on l'a demandée (même sans réponse).
+  if (!has('ownerships', 'launch_ref')) db.exec('ALTER TABLE ownerships ADD COLUMN launch_ref TEXT');
   if (!has('games', 'ttb_minutes')) db.exec('ALTER TABLE games ADD COLUMN ttb_minutes INTEGER; ALTER TABLE games ADD COLUMN ttb_checked_at INTEGER;');
   db.exec(`
     -- Jeux qu'un membre veut sans les avoir.

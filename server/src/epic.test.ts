@@ -76,7 +76,7 @@ test('library suit la pagination et écarte moteur, extensions, mods et entrées
     return { json: catalog[id] ? { [id]: catalog[id] } : {} };
   });
   const games = await createEpic({ fetch: f }).library('AT');
-  assert.deepEqual(games.sort((a, b) => a.id.localeCompare(b.id)), [{ id: 'jeu1', title: 'Control' }, { id: 'jeu2', title: 'Hades' }]);
+  assert.deepEqual(games.sort((a, b) => a.id.localeCompare(b.id)), [{ id: 'jeu1', title: 'Control', launchRef: 'ns:jeu1:app-jeu1' }, { id: 'jeu2', title: 'Hades', launchRef: 'ns:jeu2:app-jeu2' }]);
   assert.ok(calls.every((c) => new Headers(c.init?.headers).get('authorization') === 'bearer AT'));
   assert.ok(!calls.some((c) => c.url.includes('moteur') || c.url.includes('prive')));
 });
@@ -84,7 +84,7 @@ test('library suit la pagination et écarte moteur, extensions, mods et entrées
 // --- routes ---
 
 const SESSION: EpicSession = { accessToken: 'AT', refreshToken: 'RT-1', accountId: 'acc', displayName: 'CamilleEpic' };
-type World = { r: Rig; library: { id: string; title: string }[]; refresh: () => Promise<EpicSession>; exact: Record<string, IgdbGame[]> };
+type World = { r: Rig; library: { id: string; title: string; launchRef?: string }[]; refresh: () => Promise<EpicSession>; exact: Record<string, IgdbGame[]> };
 function world(opts: { secretKey?: string | null } = {}): World {
   const w: World = { r: null as never, library: [], refresh: async () => ({ ...SESSION, refreshToken: 'RT-2' }), exact: {} };
   const epic: Epic = {
@@ -187,4 +187,17 @@ test('sans SECRET_KEY, Epic est désactivé', async () => {
   assert.equal((await w.r.get('/api/me')).body.features.epic, false);
   assert.equal((await w.r.post('/api/links/epic', { code: 'c'.repeat(32) })).status, 503);
   assert.equal((await w.r.post('/api/sync/epic')).status, 503);
+});
+
+test('un jeu Epic reçoit son lien de lancement, même importé avant que le lien existe', async () => {
+  const w = world();
+  w.library = [{ id: 'e1', title: 'Control' }];
+  w.exact = { Control: [g(1, 'Control')] };
+  await w.r.post('/api/links/epic', { code: 'c'.repeat(32) });
+  await done(w.r);
+  assert.equal((await w.r.get('/api/library')).body[0].ownerships[0].launchUrl, null);
+  w.library = [{ id: 'e1', title: 'Control', launchRef: 'ns:e1:Calluna' }];
+  await w.r.post('/api/sync/epic');
+  await done(w.r);
+  assert.equal((await w.r.get('/api/library')).body[0].ownerships[0].launchUrl, 'com.epicgames.launcher://apps/ns%3Ae1%3ACalluna?action=launch&silent=true');
 });

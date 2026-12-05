@@ -5,17 +5,23 @@ import { fillTimeToBeatSoon } from './ttb.ts';
 import { body, fail, type Ctx } from './app.ts';
 import { forgetActivity, logActivity } from './activity.ts';
 import { viewerOf } from './auth.ts';
+import { launchUrl } from './launch.ts';
 import { gameById, gameOf, type GameRow } from './games.ts';
 import { isPlatform, type PlatformId } from './platforms.ts';
 import { PROGRESS, type Entry, type Opinion, type Ownership, type Progress, type Source } from './types.ts';
 
 type EntryRow = GameRow & { entry_id: number; rating: number | null; review: string | null; played: number; progress: Progress | null; created_at: number; updated_at: number; rated_at: number | null };
-type OwnRow = { entry_id: number; platform: PlatformId; source: Source; still_owned: number; physical: number; playtime_minutes: number | null; last_played_at: number | null };
+type OwnRow = { entry_id: number; platform: PlatformId; source: Source; external_id: string | null; launch_ref: string | null; still_owned: number; physical: number; playtime_minutes: number | null; last_played_at: number | null };
 
 const ENTRY_COLS = 'e.id AS entry_id, e.rating, e.review, e.played, e.progress, e.created_at, e.updated_at, e.rated_at, g.*';
 
-function ownershipOf(o: OwnRow): Ownership {
-  return { platform: o.platform, source: o.source, stillOwned: !!o.still_owned, physical: !!o.physical, playtimeMinutes: o.playtime_minutes, lastPlayedAt: o.last_played_at };
+function ownershipOf(o: OwnRow, gameName: string): Ownership {
+  const stillOwned = !!o.still_owned;
+  const physical = !!o.physical;
+  return {
+    platform: o.platform, source: o.source, stillOwned, physical, playtimeMinutes: o.playtime_minutes, lastPlayedAt: o.last_played_at,
+    launchUrl: launchUrl({ platform: o.platform, source: o.source, externalId: o.external_id, launchRef: o.launch_ref, stillOwned, physical }, gameName),
+  };
 }
 
 function entryOf(row: EntryRow, ownerships: Ownership[]): Entry {
@@ -40,12 +46,12 @@ function entryOf(row: EntryRow, ownerships: Ownership[]): Entry {
 export function libraryOf(db: DatabaseSync, userId: number): Entry[] {
   const rows = db.prepare(`SELECT ${ENTRY_COLS} FROM entries e JOIN games g ON g.id = e.game_id WHERE e.user_id = ? ORDER BY g.name COLLATE NOCASE`).all(userId) as unknown as EntryRow[];
   const owns = db.prepare('SELECT o.* FROM ownerships o JOIN entries e ON e.id = o.entry_id WHERE e.user_id = ? ORDER BY o.id').all(userId) as unknown as OwnRow[];
-  const byEntry = new Map<number, Ownership[]>();
+  const byEntry = new Map<number, OwnRow[]>();
   for (const o of owns) {
     const l = byEntry.get(o.entry_id);
-    if (l) l.push(ownershipOf(o)); else byEntry.set(o.entry_id, [ownershipOf(o)]);
+    if (l) l.push(o); else byEntry.set(o.entry_id, [o]);
   }
-  return rows.map((r) => entryOf(r, byEntry.get(r.entry_id) ?? []));
+  return rows.map((r) => entryOf(r, (byEntry.get(r.entry_id) ?? []).map((o) => ownershipOf(o, r.name))));
 }
 
 /** Une fiche, seulement si elle appartient à ce membre. */
@@ -54,7 +60,7 @@ export function entryFor(db: DatabaseSync, userId: number, entryId: number): Ent
   const row = db.prepare(`SELECT ${ENTRY_COLS} FROM entries e JOIN games g ON g.id = e.game_id WHERE e.id = ? AND e.user_id = ?`).get(entryId, userId) as unknown as EntryRow | undefined;
   if (!row) return null;
   const owns = db.prepare('SELECT * FROM ownerships WHERE entry_id = ? ORDER BY id').all(entryId) as unknown as OwnRow[];
-  return entryOf(row, owns.map(ownershipOf));
+  return entryOf(row, owns.map((o) => ownershipOf(o, row.name)));
 }
 
 export type OwnershipInput = { platform: PlatformId; source?: Source; externalId?: string | null; stillOwned?: boolean; physical?: boolean; playtimeMinutes?: number | null; lastPlayedAt?: number | null };

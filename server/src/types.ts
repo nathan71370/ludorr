@@ -29,6 +29,8 @@ export type Ownership = {
   physical: boolean;
   playtimeMinutes: number | null;
   lastPlayedAt: number | null;
+  /** lien qui ouvre le jeu dans son lanceur sur l'ordinateur, s'il y en a un */
+  launchUrl?: string | null;
 };
 
 /** Où le membre en est d'un jeu. « backlog » = à faire, pas encore commencé. */
@@ -74,7 +76,8 @@ export interface Epic {
   loginUrl: string;
   exchangeCode(code: string): Promise<EpicSession>;
   refresh(refreshToken: string): Promise<EpicSession>;
-  library(accessToken: string): Promise<{ id: string; title: string }[]>;
+  /** launchRef : « espace:fiche:application », ce qu'il faut au lanceur Epic pour démarrer le jeu */
+  library(accessToken: string): Promise<{ id: string; title: string; launchRef?: string }[]>;
 }
 
 export type PickFilters = {
