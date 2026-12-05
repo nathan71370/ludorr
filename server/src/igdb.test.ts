@@ -129,3 +129,17 @@ test('une barre oblique inversée ne casse pas la requête', async () => {
   await w.igdb.search('Foo\\');
   assert.ok(!w.calls[0].body.includes('\\'), w.calls[0].body);
 });
+
+test('durée pour finir : en minutes, depuis le temps « normal », sinon le plus court connu', async () => {
+  const w = world({
+    respond: (url) => (url.endsWith('/game_time_to_beats') ? Response.json([
+      { game_id: 1, hastily: 36000, normally: 54000, completely: 90000 },
+      { game_id: 2, hastily: 7200 },
+      { game_id: 3, count: 0 },
+    ]) : undefined),
+  });
+  const out = await w.igdb.timeToBeat!([1, 2, 3, 4]);
+  assert.deepEqual([...out.entries()], [[1, 900], [2, 120]]);
+  assert.match(w.calls[0].url, /\/game_time_to_beats$/);
+  assert.match(w.calls[0].body, /where game_id = \(1,2,3,4\)/);
+});

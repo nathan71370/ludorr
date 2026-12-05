@@ -102,6 +102,17 @@ export function createIgdb({ clientId, clientSecret, fetch: f = fetch, now = () 
 
   return {
     byIds,
+    async timeToBeat(ids) {
+      const out = new Map<number, number>();
+      for (const part of chunks([...new Set(ids)], 500)) {
+        const rows = await post<{ game_id: number; hastily?: number; normally?: number; completely?: number }>('game_time_to_beats', `fields game_id, hastily, normally, completely; where game_id = (${part.join(',')}); limit 500;`);
+        for (const r of rows) {
+          const seconds = r.normally || r.hastily || r.completely;
+          if (seconds) out.set(r.game_id, Math.round(seconds / 60));
+        }
+      }
+      return out;
+    },
     async search(q) {
       return (await post<Raw>('games', `search "${quote(q)}"; ${FIELDS} where version_parent = null; limit 20;`)).map(toGame);
     },

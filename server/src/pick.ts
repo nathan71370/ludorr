@@ -29,6 +29,9 @@ export function matches(e: Entry, f: PickFilters): boolean {
   if (f.releasedAfter && (e.game.releaseDate === null || e.game.releaseDate < day(f.releasedAfter))) return false;
   if (f.releasedBefore && (e.game.releaseDate === null || e.game.releaseDate > day(f.releasedBefore))) return false;
   if (f.maxPlaytimeMinutes !== undefined && e.ownerships.reduce((n, o) => n + (o.playtimeMinutes ?? 0), 0) > f.maxPlaytimeMinutes) return false;
+  const ttb = e.game.timeToBeatMinutes ?? null;
+  if (f.maxTimeToBeatMinutes !== undefined && (ttb === null || ttb > f.maxTimeToBeatMinutes)) return false;
+  if (f.minTimeToBeatMinutes !== undefined && (ttb === null || ttb < f.minTimeToBeatMinutes)) return false;
   if (f.text && !fold(`${e.game.name} ${e.game.summary ?? ''}`).includes(fold(f.text))) return false;
   return true;
 }

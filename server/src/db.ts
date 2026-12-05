@@ -97,6 +97,8 @@ export function openDb(path: string): DatabaseSync {
   if (!has('import_pending', 'played')) db.exec('ALTER TABLE import_pending ADD COLUMN played INTEGER NOT NULL DEFAULT 0');
   // Où le membre en est du jeu : playing, finished, dropped, backlog, ou rien.
   if (!has('entries', 'progress')) db.exec('ALTER TABLE entries ADD COLUMN progress TEXT');
+  // Durée pour finir le jeu d'après la base de jeux, et quand on l'a demandée (même sans réponse).
+  if (!has('games', 'ttb_minutes')) db.exec('ALTER TABLE games ADD COLUMN ttb_minutes INTEGER; ALTER TABLE games ADD COLUMN ttb_checked_at INTEGER;');
   db.exec(`
     -- Jeux qu'un membre veut sans les avoir.
     CREATE TABLE IF NOT EXISTS wishes (

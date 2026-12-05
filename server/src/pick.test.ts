@@ -190,3 +190,14 @@ test('le tirage sait filtrer par avancement, et les mots-clés le comprennent', 
   assert.equal((await keywordInterpreter.interpret('un jeu abandonné à retenter', vocab, '2026-12-05')).progress, 'dropped');
   assert.equal((await keywordInterpreter.interpret('un jeu que je n’ai pas commencé', vocab, '2026-12-05')).progress, undefined);
 });
+
+test('le tirage sait demander un jeu court ou long à finir ; sans durée connue, le jeu ne passe pas', async () => {
+  const mk = (id: number, ttb: number | null): Entry => ({ id, game: { id, igdbId: null, name: `J${id}`, coverImageId: null, releaseDate: null, genres: [], themes: [], modes: [], summary: null, timeToBeatMinutes: ttb }, rating: null, review: null, played: false, neverPlayed: true, progress: null, ownerships: [{ platform: 'steam', source: 'manual', stillOwned: true, physical: false, playtimeMinutes: null, lastPlayedAt: null }], createdAt: 0, updatedAt: 0, ratedAt: null });
+  const lib = [mk(1, 300), mk(2, 3000), mk(3, null)];
+  assert.deepEqual(lib.filter((e) => matches(e, { maxTimeToBeatMinutes: 600 })).map((e) => e.id), [1]);
+  assert.deepEqual(lib.filter((e) => matches(e, { minTimeToBeatMinutes: 1800 })).map((e) => e.id), [2]);
+  const vocab = { genres: [], themes: [], modes: [], platforms: [] };
+  assert.equal((await keywordInterpreter.interpret('un jeu court', vocab, '2026-12-05')).maxTimeToBeatMinutes, 600);
+  assert.equal((await keywordInterpreter.interpret('a short game for tonight', vocab, '2026-12-05')).maxTimeToBeatMinutes, 600);
+  assert.equal((await keywordInterpreter.interpret('un long RPG', vocab, '2026-12-05')).minTimeToBeatMinutes, 1800);
+});

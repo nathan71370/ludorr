@@ -1,6 +1,7 @@
 import { m } from './i18n.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Hono } from 'hono';
+import { fillTimeToBeatSoon } from './ttb.ts';
 import { body, fail, type Ctx } from './app.ts';
 import { forgetActivity, logActivity } from './activity.ts';
 import { viewerOf } from './auth.ts';
@@ -93,6 +94,8 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
   app.get('/api/library', async (c) => {
     const user = await ctx.target(c);
     if (user === null) return fail(c, 404, 'membre_inconnu');
+    // Les durées pour finir se remplissent en tâche de fond, sans faire attendre la page.
+    fillTimeToBeatSoon(db, ctx.igdb, now);
     return c.json(libraryOf(db, user));
   });
 

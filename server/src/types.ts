@@ -13,6 +13,8 @@ export type Game = {
   themes: string[];
   modes: string[];
   summary: string | null;
+  /** durée moyenne pour finir le jeu, d'après la base de jeux ; absente si inconnue */
+  timeToBeatMinutes?: number | null;
 };
 
 export type Source = Provider | 'manual';
@@ -56,6 +58,8 @@ export interface Igdb {
   byIds(ids: number[]): Promise<IgdbGame[]>;
   bySteamAppIds(appIds: number[]): Promise<Map<number, IgdbGame>>;
   searchExact(title: string): Promise<IgdbGame[]>;
+  /** identifiant IGDB → minutes pour finir le jeu, pour ceux dont la durée est connue */
+  timeToBeat?(igdbIds: number[]): Promise<Map<number, number>>;
 }
 
 export type SteamGame = { appId: number; name: string; playtimeMinutes: number; lastPlayedAt: number | null };
@@ -88,6 +92,9 @@ export type PickFilters = {
   /** défaut : true */
   stillOwned?: boolean;
   maxPlaytimeMinutes?: number;
+  /** durée pour finir le jeu */
+  maxTimeToBeatMinutes?: number;
+  minTimeToBeatMinutes?: number;
   text?: string;
 };
 export type Vocabulary = { genres: string[]; themes: string[]; modes: string[]; platforms: PlatformId[] };

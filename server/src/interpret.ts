@@ -48,6 +48,10 @@ export function sanitizeFilters(raw: unknown, vocab: Vocabulary): PickFilters {
   if (validDate(r.releasedAfter)) out.releasedAfter = r.releasedAfter;
   if (validDate(r.releasedBefore)) out.releasedBefore = r.releasedBefore;
   if (typeof r.stillOwned === 'boolean') out.stillOwned = r.stillOwned;
+  for (const k of ['maxTimeToBeatMinutes', 'minTimeToBeatMinutes'] as const) {
+    const v = r[k];
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = Math.round(v);
+  }
   if (typeof r.maxPlaytimeMinutes === 'number' && Number.isFinite(r.maxPlaytimeMinutes) && r.maxPlaytimeMinutes > 0) out.maxPlaytimeMinutes = Math.round(r.maxPlaytimeMinutes);
   if (typeof r.text === 'string' && r.text.trim()) out.text = r.text.trim().slice(0, 60);
   return out;
@@ -87,6 +91,10 @@ const PLATFORMS: Rule<PlatformId[]>[] = [
 export const KEYWORD_GENRES = GENRES.map(([, g]) => g);
 export const KEYWORD_THEMES = THEMES.map(([, t]) => t);
 
+/** « Court » : fini en dix heures. « Long » : trente heures ou plus. */
+const SHORT_MINUTES = 600;
+const LONG_MINUTES = 1800;
+
 export const keywordInterpreter: Interpreter = {
   async interpret(sentence, _vocab, today) {
     const s = fold(sentence);
@@ -105,6 +113,8 @@ export const keywordInterpreter: Interpreter = {
       else if (/\b(abandonne|lache|laisse tomber|dropped|gave up|abandoned)\b/.test(s)) out.progress = 'dropped';
       else if (/\b(deja (fini|termine)|que j'ai (fini|termine)|already (finished|beaten|completed)|i('ve| have) (finished|beaten|completed))\b/.test(s)) out.progress = 'finished';
     }
+    if (/\b(courts?|courte|vite fini|rapide a (finir|terminer)|short|quick to (finish|beat))\b/.test(s)) out.maxTimeToBeatMinutes = SHORT_MINUTES;
+    else if (/\b(longs?|longue|long game|lengthy|des dizaines d'heures)\b/.test(s)) out.minTimeToBeatMinutes = LONG_MINUTES;
     if (/\b(recents?|recente?s?|recemment|sorti il y a peu|recently|latest|new release)\b/.test(s)) out.releasedAfter = yearsBefore(today, RECENT_YEARS);
     else if (/\b(vieux|vieille|ancien|retro|old ?school|old|older|vintage)\b/.test(s)) out.releasedBefore = yearsBefore(today, OLD_YEARS);
     if (/\b(bien note|adore|kiffe|prefere|preferes|favoris?|coup de coeur|loved|favou?rites?|top[ -]rated|highly rated)\b/.test(s)) out.minRating = 8;
@@ -139,6 +149,7 @@ Clés possibles :
 - "minRating" : note minimale sur 10 (« que j'ai adoré » = 8)
 - "releasedAfter", "releasedBefore" : dates "AAAA-MM-JJ" (« récent » = sorti après ${yearsBefore(today, RECENT_YEARS)})
 - "stillOwned" : false seulement s'il accepte un jeu qu'il ne possède plus
+- "maxTimeToBeatMinutes" : durée maximale pour finir le jeu, en minutes (« un jeu court » → 600) ; "minTimeToBeatMinutes" : durée minimale (« un long jeu » → 1800)
 - "maxPlaytimeMinutes" : temps de jeu maximal déjà passé dessus, en minutes
 - "text" : un mot à chercher dans le titre, seulement s'il cite un nom de jeu ou de série
 

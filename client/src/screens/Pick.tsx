@@ -14,7 +14,7 @@ const M = msgs(
   {
     examples: ['Un jeu de simulation récent que je n’ai jamais joué', 'Un truc multijoueur', 'Un RPG que j’ai adoré', 'Un jeu d’horreur en coop'].join('|'),
     nameGenre: 'le genre', nameTheme: 'le thème', nameMode: 'le mode de jeu', namePlatform: 'la plateforme', namePlayed: '« joué ou non »', nameProgress: 'l’avancement', progressQ: 'Où j’en suis', nameRated: '« noté ou non »',
-    nameMinRating: 'la note minimale', nameRelease: 'la date de sortie', nameStillOwned: '« que je possède encore »', namePlaytime: 'le temps de jeu', nameText: 'le mot cherché',
+    nameMinRating: 'la note minimale', nameRelease: 'la date de sortie', nameStillOwned: '« que je possède encore »', namePlaytime: 'le temps de jeu', nameLength: 'la durée du jeu', shortGame: (time: string) => `Fini en moins de ${time}`, longGame: (time: string) => `Au moins ${time} pour le finir`, lengthQ: 'Durée pour le finir', nameText: 'le mot cherché',
     neverPlayed: 'Jamais joué', alreadyPlayed: 'Déjà joué', alreadyRated: 'Déjà noté', notRatedYet: 'Pas encore noté', evenGone: 'Même si je ne l’ai plus',
     ratedAtLeast: (rating: string) => `Noté ${rating} ou plus`, releasedAfter: (year: string) => `Sorti après ${year}`, releasedBefore: (year: string) => `Sorti avant ${year}`,
     lessThan: (time: string) => `Moins de ${time} de jeu`, quoted: (text: string) => `« ${text} »`,
@@ -30,7 +30,7 @@ const M = msgs(
   {
     examples: ['A recent simulation game I’ve never played', 'Something multiplayer', 'An RPG I loved', 'A co-op horror game'].join('|'),
     nameGenre: 'the genre', nameTheme: 'the theme', nameMode: 'the game mode', namePlatform: 'the platform', namePlayed: '“played or not”', nameProgress: 'the progress', progressQ: 'Where I’m at', nameRated: '“rated or not”',
-    nameMinRating: 'the minimum score', nameRelease: 'the release date', nameStillOwned: '“that I still own”', namePlaytime: 'the playtime', nameText: 'the search word',
+    nameMinRating: 'the minimum score', nameRelease: 'the release date', nameStillOwned: '“that I still own”', namePlaytime: 'the playtime', nameLength: 'the game length', shortGame: (time) => `Finished in under ${time}`, longGame: (time) => `At least ${time} to finish`, lengthQ: 'Time to finish', nameText: 'the search word',
     neverPlayed: 'Never played', alreadyPlayed: 'Already played', alreadyRated: 'Already rated', notRatedYet: 'Not rated yet', evenGone: 'Even if I no longer own it',
     ratedAtLeast: (rating) => `Rated ${rating} or higher`, releasedAfter: (year) => `Released after ${year}`, releasedBefore: (year) => `Released before ${year}`,
     lessThan: (time) => `Less than ${time} played`, quoted: (text) => `“${text}”`,
@@ -47,7 +47,7 @@ const M = msgs(
 type T = typeof M.fr;
 const filterNames = (t: T): Record<keyof PickFilters, string> => ({
   genres: t.nameGenre, themes: t.nameTheme, modes: t.nameMode, platforms: t.namePlatform, played: t.namePlayed, progress: t.nameProgress, rated: t.nameRated, minRating: t.nameMinRating,
-  releasedAfter: t.nameRelease, releasedBefore: t.nameRelease, stillOwned: t.nameStillOwned, maxPlaytimeMinutes: t.namePlaytime, text: t.nameText,
+  releasedAfter: t.nameRelease, releasedBefore: t.nameRelease, stillOwned: t.nameStillOwned, maxPlaytimeMinutes: t.namePlaytime, maxTimeToBeatMinutes: t.nameLength, minTimeToBeatMinutes: t.nameLength, text: t.nameText,
 });
 
 type Chip = { key: string; label: string; without: PickFilters };
@@ -74,6 +74,8 @@ function chipsOf(f: PickFilters, t: T): Chip[] {
   if (f.releasedAfter) one('releasedAfter', t.releasedAfter(f.releasedAfter.slice(0, 4)));
   if (f.releasedBefore) one('releasedBefore', t.releasedBefore(f.releasedBefore.slice(0, 4)));
   if (f.maxPlaytimeMinutes !== undefined) one('maxPlaytimeMinutes', t.lessThan(formatPlaytime(f.maxPlaytimeMinutes)));
+  if (f.maxTimeToBeatMinutes !== undefined) one('maxTimeToBeatMinutes', t.shortGame(formatPlaytime(f.maxTimeToBeatMinutes)));
+  if (f.minTimeToBeatMinutes !== undefined) one('minTimeToBeatMinutes', t.longGame(formatPlaytime(f.minTimeToBeatMinutes)));
   if (f.text) one('text', t.quoted(f.text));
   if (f.stillOwned === false) one('stillOwned', t.evenGone);
   return out;
@@ -153,6 +155,11 @@ export function Pick() {
                 <div className="chips">{vocab.platforms.map((p) => <button key={p} type="button" className="chip" aria-pressed={!!f.platforms?.includes(p)} onClick={() => withFilters({ ...f, platforms: toggle(f.platforms, p) })}>{platformOf(p).short}</button>)}</div>
                 <p className="more-title">{t.progressQ}</p>
                 <div className="chips">{PROGRESS.map((p) => <button key={p} type="button" className="chip" aria-pressed={f.progress === p} onClick={() => withFilters({ ...f, progress: f.progress === p ? undefined : p })}>{progressLabel(p)}</button>)}</div>
+                <p className="more-title">{t.lengthQ}</p>
+                <div className="chips">
+                  <button type="button" className="chip" aria-pressed={f.maxTimeToBeatMinutes !== undefined} onClick={() => withFilters({ ...f, minTimeToBeatMinutes: undefined, maxTimeToBeatMinutes: f.maxTimeToBeatMinutes === undefined ? 600 : undefined })}>{t.shortGame(formatPlaytime(600))}</button>
+                  <button type="button" className="chip" aria-pressed={f.minTimeToBeatMinutes !== undefined} onClick={() => withFilters({ ...f, maxTimeToBeatMinutes: undefined, minTimeToBeatMinutes: f.minTimeToBeatMinutes === undefined ? 1800 : undefined })}>{t.longGame(formatPlaytime(1800))}</button>
+                </div>
                 <p className="more-title">{t.playedQ}</p>
                 <div className="chips">
                   <button type="button" className="chip" aria-pressed={f.played === 'never'} onClick={() => withFilters({ ...f, played: f.played === 'never' ? undefined : 'never' })}>{t.neverPlayed}</button>

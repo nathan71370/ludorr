@@ -11,7 +11,7 @@ import { PLATFORMS, PROGRESS, type Entry, type Opinion, type PlatformId } from '
 
 const M = msgs(
   {
-    close: 'Fermer la fiche', playtime: (time: string) => `${time} de jeu`,
+    close: 'Fermer la fiche', playtime: (time: string) => `${time} de jeu`, toBeat: (time: string) => `Environ ${time} pour le finir`,
     theirRating: (name: string) => `La note de ${name}`, myRating: 'Ma note', theirReview: (name: string) => `L’avis de ${name}`, myReview: 'Mon avis',
     noReview: 'Pas d’avis écrit.', reviewPlaceholder: 'Ce que j’en ai pensé',
     platforms: 'Plateformes', physicalLower: 'physique', goneLower: 'ne l’a plus', gone: 'Je ne l’ai plus', physical: 'Physique',
@@ -21,7 +21,7 @@ const M = msgs(
     confirmRemove: (name: string) => `Retirer « ${name} » de ta bibliothèque ? Sa note et son avis seront perdus.`, removeFromLibrary: 'Retirer de ma bibliothèque',
   },
   {
-    close: 'Close the game page', playtime: (time) => `${time} played`,
+    close: 'Close the game page', playtime: (time) => `${time} played`, toBeat: (time) => `About ${time} to finish`,
     theirRating: (name) => `${name}’s score`, myRating: 'My score', theirReview: (name) => `${name}’s review`, myReview: 'My review',
     noReview: 'No written review.', reviewPlaceholder: 'What I thought of it',
     platforms: 'Platforms', physicalLower: 'physical', goneLower: 'no longer owns it', gone: 'I no longer own it', physical: 'Physical',
@@ -83,6 +83,7 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
             <h2>{game.name}</h2>
             <p className="muted">{[year, ...game.genres.map(genreLabel)].filter(Boolean).join(', ')}</p>
             {game.modes.length > 0 && <p className="muted">{game.modes.map(modeLabel).join(', ')}</p>}
+            {game.timeToBeatMinutes ? <p className="muted">{t.toBeat(formatPlaytime(game.timeToBeatMinutes))}</p> : null}
             {minutes > 0 && <p className="muted">{t.playtime(formatPlaytime(minutes))}</p>}
           </div>
         </header>

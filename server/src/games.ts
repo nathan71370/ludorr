@@ -5,7 +5,7 @@ import { body, fail, type Ctx } from './app.ts';
 import { IgdbUnavailableError } from './igdb.ts';
 import type { Game } from './types.ts';
 
-export type GameRow = { id: number; igdb_id: number | null; name: string; cover_image_id: string | null; release_date: number | null; genres: string; themes: string; modes: string; summary: string | null };
+export type GameRow = { id: number; igdb_id: number | null; name: string; cover_image_id: string | null; release_date: number | null; genres: string; themes: string; modes: string; summary: string | null; ttb_minutes?: number | null };
 
 const list = (json: string): string[] => {
   try {
@@ -17,7 +17,7 @@ const list = (json: string): string[] => {
 };
 
 export function gameOf(row: GameRow): Game {
-  return { id: row.id, igdbId: row.igdb_id, name: row.name, coverImageId: row.cover_image_id, releaseDate: row.release_date, genres: list(row.genres), themes: list(row.themes), modes: list(row.modes), summary: row.summary };
+  return { id: row.id, igdbId: row.igdb_id, name: row.name, coverImageId: row.cover_image_id, releaseDate: row.release_date, genres: list(row.genres), themes: list(row.themes), modes: list(row.modes), summary: row.summary, timeToBeatMinutes: row.ttb_minutes ?? null };
 }
 
 /**
