@@ -6,6 +6,7 @@ import { msgs, tr } from '../i18n.ts';
 import { ALL_GENRES, ALL_MODES, genreLabel, modeLabel, yearOf } from '../labels.ts';
 import { libraryStore, useLibrary, useMe } from '../state.ts';
 import { PLATFORMS, type IgdbGame, type PlatformId } from '../types.ts';
+import { likelyPlatforms } from '../platformPick.ts';
 
 const M = msgs(
   {
@@ -41,12 +42,12 @@ const M = msgs(
 );
 
 function PlatformPicker({ hints, chosen, onToggle }: { hints: PlatformId[]; chosen: PlatformId[]; onToggle(p: PlatformId): void }) {
-  // les plateformes où le jeu est sorti d'abord ; toutes restent proposées (Steam, Epic… ne sont pas distinguées par la base)
+  // les plateformes où le jeu est sorti d'abord (voir likelyPlatforms) ; les autres restent à un clic
   // Sans indication (jeu ajouté à la main), tout est montré d'emblée.
   const t = tr(M);
   const [all, setAll] = useState(false);
-  const likely = PLATFORMS.filter((p) => hints.includes(p.id as PlatformId) || p.family === 'pc' || chosen.includes(p.id as PlatformId));
-  const shown = all || !hints.length ? PLATFORMS : likely;
+  const likely = likelyPlatforms(hints, chosen);
+  const shown = all || !likely.length ? PLATFORMS : PLATFORMS.filter((p) => likely.includes(p.id as PlatformId));
   return (
     <div className="chips" role="group" aria-label={t.platforms}>
       {shown.map((p) => (
