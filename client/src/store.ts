@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Api } from './api.ts';
 import { DEFAULT_FILTERS, type Filters, type Sort } from './libraryView.ts';
-import type { Entry } from './types.ts';
+import type { Entry, Progress } from './types.ts';
 import { msgs, tr } from './i18n.ts';
 
 const M = msgs(
@@ -18,7 +18,7 @@ export type LibraryState = {
   error: string | null;
   load(): Promise<void>;
   /** Modifie une fiche : l'écran change tout de suite, et revient en arrière si l'enregistrement échoue. */
-  update(id: number, patch: { rating?: number | null; review?: string | null; played?: boolean }): Promise<void>;
+  update(id: number, patch: { rating?: number | null; review?: string | null; played?: boolean; progress?: Progress | null }): Promise<void>;
   /** Remplace (ou ajoute) une fiche renvoyée par le serveur. */
   put(entry: Entry): void;
   remove(id: number): Promise<void>;

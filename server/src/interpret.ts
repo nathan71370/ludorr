@@ -2,7 +2,7 @@
 // et un analyseur par mots-clés qui prend le relais sans clé, en cas de panne ou de quota dépassé.
 // Aucun des deux ne voit la liste des jeux : ils ne font que traduire la phrase.
 import { isPlatform, type PlatformId } from './platforms.ts';
-import type { Interpreter, PickFilters, Vocabulary } from './types.ts';
+import { PROGRESS, type Interpreter, type PickFilters, type Progress, type Vocabulary } from './types.ts';
 
 /** Minuscules, sans accents, apostrophes droites, espaces réduits. */
 export function fold(s: string): string {
@@ -42,6 +42,7 @@ export function sanitizeFilters(raw: unknown, vocab: Vocabulary): PickFilters {
     if (platforms.length) out.platforms = platforms;
   }
   if (r.played === 'never' || r.played === 'played') out.played = r.played;
+  if (PROGRESS.includes(r.progress as Progress)) out.progress = r.progress as Progress;
   if (typeof r.rated === 'boolean') out.rated = r.rated;
   if (typeof r.minRating === 'number' && r.minRating >= 0 && r.minRating <= 10) out.minRating = r.minRating;
   if (validDate(r.releasedAfter)) out.releasedAfter = r.releasedAfter;
@@ -98,6 +99,12 @@ export const keywordInterpreter: Interpreter = {
     if (platforms.length) out.platforms = platforms;
     if (/\b(jamais|pas encore|pas) (joue|lance|teste|essaye|touche|commence)\b|\bnouveau pour moi\b|\b(never|not yet|not|haven't|n't) (played|tried|started|touched|launched)\b|\bnew to me\b/.test(s)) out.played = 'never';
     else if (/\b(deja joue|rejouer|refaire|already played|replay|play again)\b/.test(s)) out.played = 'played';
+    if (out.played !== 'never') {
+      if (/\b(commence|en cours|pas (fini|termine)|in progress|in the middle of|started|unfinished|not finished)\b/.test(s)) out.progress = 'playing';
+      else if (/\b(a faire|backlog|pile de jeux|to[- ]do|to play)\b/.test(s)) out.progress = 'backlog';
+      else if (/\b(abandonne|lache|laisse tomber|dropped|gave up|abandoned)\b/.test(s)) out.progress = 'dropped';
+      else if (/\b(deja (fini|termine)|que j'ai (fini|termine)|already (finished|beaten|completed)|i('ve| have) (finished|beaten|completed))\b/.test(s)) out.progress = 'finished';
+    }
     if (/\b(recents?|recente?s?|recemment|sorti il y a peu|recently|latest|new release)\b/.test(s)) out.releasedAfter = yearsBefore(today, RECENT_YEARS);
     else if (/\b(vieux|vieille|ancien|retro|old ?school|old|older|vintage)\b/.test(s)) out.releasedBefore = yearsBefore(today, OLD_YEARS);
     if (/\b(bien note|adore|kiffe|prefere|preferes|favoris?|coup de coeur|loved|favou?rites?|top[ -]rated|highly rated)\b/.test(s)) out.minRating = 8;
@@ -126,6 +133,7 @@ Clés possibles :
 - "themes" : liste parmi ${JSON.stringify(vocab.themes)}
 - "modes" : liste parmi ${JSON.stringify(ALL_MODES)} ("Multiplayer" pour multijoueur, "Co-operative" pour coop, "Split screen" pour écran partagé, "Single player" pour solo)
 - "platforms" : liste parmi ${JSON.stringify(vocab.platforms)}
+- "progress" : "playing" pour un jeu commencé et pas fini, "backlog" pour un jeu de sa liste « à faire », "dropped" pour un jeu abandonné, "finished" pour un jeu terminé
 - "played" : "never" si le joueur veut un jeu auquel il n'a jamais joué, "played" s'il veut un jeu déjà joué
 - "rated" : true ou false, selon qu'il veut un jeu qu'il a déjà noté ou non
 - "minRating" : note minimale sur 10 (« que j'ai adoré » = 8)

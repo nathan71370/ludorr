@@ -5,12 +5,12 @@ import { computeStats } from './stats.ts';
 import type { Entry, Ownership } from './types.ts';
 
 let n = 1;
-function e(o: { genres?: string[]; modes?: string[]; rating?: number; ratedAt?: number; platforms?: string[]; minutes?: number; year?: number; gone?: boolean; played?: boolean } = {}): Entry {
+function e(o: { genres?: string[]; modes?: string[]; rating?: number; ratedAt?: number; platforms?: string[]; minutes?: number; year?: number; gone?: boolean; played?: boolean; progress?: Entry['progress'] } = {}): Entry {
   const id = n++;
   const ownerships: Ownership[] = (o.platforms ?? ['steam']).map((platform, i) => ({ platform: platform as Ownership['platform'], source: 'manual', stillOwned: !o.gone, physical: false, playtimeMinutes: i === 0 ? o.minutes ?? null : null, lastPlayedAt: null }));
   const rating = o.rating ?? null;
   const played = o.played ?? (rating !== null || (o.minutes ?? 0) > 0);
-  return { id, game: { id, igdbId: null, name: `Jeu ${id}`, coverImageId: null, releaseDate: o.year ? Date.UTC(o.year, 5, 1) : null, genres: o.genres ?? [], themes: [], modes: o.modes ?? [], summary: null }, rating, review: null, played, neverPlayed: !played, ownerships, createdAt: 0, updatedAt: 0, ratedAt: o.ratedAt ?? null };
+  return { id, game: { id, igdbId: null, name: `Jeu ${id}`, coverImageId: null, releaseDate: o.year ? Date.UTC(o.year, 5, 1) : null, genres: o.genres ?? [], themes: [], modes: o.modes ?? [], summary: null }, progress: o.progress ?? null, rating, review: null, played, neverPlayed: !played, ownerships, createdAt: 0, updatedAt: 0, ratedAt: o.ratedAt ?? null };
 }
 
 test('bibliothèque vide : des zéros, pas d’erreur', () => {
@@ -79,4 +79,9 @@ test('/api/stats : les miennes, celles d’un membre, pas celles d’un inconnu'
   assert.equal((await r.get('/api/stats')).body.totals.games, 0);
   assert.equal((await r.get('/api/stats?user=2')).body.totals.games, 1);
   assert.equal((await r.get('/api/stats?user=99')).status, 404);
+});
+
+test('par avancement : dans l’ordre en cours, terminé, abandonné, à faire, sans les états vides', () => {
+  const s = computeStats([e({ progress: 'finished' }), e({ progress: 'finished' }), e({ progress: 'backlog' }), e({ progress: 'playing' }), e()]);
+  assert.deepEqual(s.byProgress, [{ progress: 'playing', games: 1 }, { progress: 'finished', games: 2 }, { progress: 'backlog', games: 1 }]);
 });

@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rig, DAY, type Rig } from './apptest.ts';
 import { upsertGame } from './games.ts';
-import type { Interpreter, PickFilters } from './types.ts';
+import { keywordInterpreter } from './interpret.ts';
+import { matches } from './pick.ts';
+import type { Entry, Interpreter, PickFilters } from './types.ts';
 
 type Spec = { genres?: string[]; modes?: string[]; themes?: string[]; yearsAgo?: number; platform?: string; rating?: number; minutes?: number; gone?: boolean; summary?: string };
 async function add(r: Rig, name: string, s: Spec = {}): Promise<number> {
@@ -173,4 +175,18 @@ test('un genre demandé mais absent de ma bibliothèque ne donne aucun candidat,
   assert.equal(res.body.entry, null);
   assert.equal(res.body.candidates, 0);
   assert.equal(res.body.loosen, 'genres');
+});
+
+test('le tirage sait filtrer par avancement, et les mots-clés le comprennent', async () => {
+  const mk = (id: number, progress: Entry['progress']): Entry => ({ id, game: { id, igdbId: null, name: `J${id}`, coverImageId: null, releaseDate: null, genres: [], themes: [], modes: [], summary: null }, rating: null, review: null, played: progress !== null && progress !== 'backlog', neverPlayed: false, progress, ownerships: [{ platform: 'steam', source: 'manual', stillOwned: true, physical: false, playtimeMinutes: null, lastPlayedAt: null }], createdAt: 0, updatedAt: 0, ratedAt: null });
+  const lib = [mk(1, 'playing'), mk(2, 'finished'), mk(3, null), mk(4, 'backlog')];
+  assert.deepEqual(lib.filter((e) => matches(e, { progress: 'playing' })).map((e) => e.id), [1]);
+  assert.deepEqual(lib.filter((e) => matches(e, { progress: 'backlog' })).map((e) => e.id), [4]);
+  const vocab = { genres: [], themes: [], modes: [], platforms: [] };
+  assert.equal((await keywordInterpreter.interpret('un jeu que j’ai commencé', vocab, '2026-12-05')).progress, 'playing');
+  assert.equal((await keywordInterpreter.interpret('a game I’m in the middle of', vocab, '2026-12-05')).progress, 'playing');
+  assert.equal((await keywordInterpreter.interpret('un jeu de ma liste à faire', vocab, '2026-12-05')).progress, 'backlog');
+  assert.equal((await keywordInterpreter.interpret('something from my backlog', vocab, '2026-12-05')).progress, 'backlog');
+  assert.equal((await keywordInterpreter.interpret('un jeu abandonné à retenter', vocab, '2026-12-05')).progress, 'dropped');
+  assert.equal((await keywordInterpreter.interpret('un jeu que je n’ai pas commencé', vocab, '2026-12-05')).progress, undefined);
 });

@@ -3,16 +3,16 @@ import { api, ApiError } from '../api.ts';
 import { Cover } from '../components/Cover.tsx';
 import { ownershipsInOrder } from '../libraryView.ts';
 import { PlatformBadge } from '../components/PlatformBadge.tsx';
-import { formatPlaytime, formatRating, genreLabel, modeLabel, platformOf, themeLabel, yearOf } from '../labels.ts';
+import { formatPlaytime, formatRating, genreLabel, modeLabel, platformOf, themeLabel, yearOf, progressLabel } from '../labels.ts';
 import { playtime } from '../libraryView.ts';
 import { msgs, tr } from '../i18n.ts';
 import { useMe } from '../state.ts';
-import type { PickFilters, PickResult, Vocabulary } from '../types.ts';
+import { PROGRESS, type PickFilters, type PickResult, type Vocabulary } from '../types.ts';
 
 const M = msgs(
   {
     examples: ['Un jeu de simulation récent que je n’ai jamais joué', 'Un truc multijoueur', 'Un RPG que j’ai adoré', 'Un jeu d’horreur en coop'].join('|'),
-    nameGenre: 'le genre', nameTheme: 'le thème', nameMode: 'le mode de jeu', namePlatform: 'la plateforme', namePlayed: '« joué ou non »', nameRated: '« noté ou non »',
+    nameGenre: 'le genre', nameTheme: 'le thème', nameMode: 'le mode de jeu', namePlatform: 'la plateforme', namePlayed: '« joué ou non »', nameProgress: 'l’avancement', progressQ: 'Où j’en suis', nameRated: '« noté ou non »',
     nameMinRating: 'la note minimale', nameRelease: 'la date de sortie', nameStillOwned: '« que je possède encore »', namePlaytime: 'le temps de jeu', nameText: 'le mot cherché',
     neverPlayed: 'Jamais joué', alreadyPlayed: 'Déjà joué', alreadyRated: 'Déjà noté', notRatedYet: 'Pas encore noté', evenGone: 'Même si je ne l’ai plus',
     ratedAtLeast: (rating: string) => `Noté ${rating} ou plus`, releasedAfter: (year: string) => `Sorti après ${year}`, releasedBefore: (year: string) => `Sorti avant ${year}`,
@@ -28,7 +28,7 @@ const M = msgs(
   },
   {
     examples: ['A recent simulation game I’ve never played', 'Something multiplayer', 'An RPG I loved', 'A co-op horror game'].join('|'),
-    nameGenre: 'the genre', nameTheme: 'the theme', nameMode: 'the game mode', namePlatform: 'the platform', namePlayed: '“played or not”', nameRated: '“rated or not”',
+    nameGenre: 'the genre', nameTheme: 'the theme', nameMode: 'the game mode', namePlatform: 'the platform', namePlayed: '“played or not”', nameProgress: 'the progress', progressQ: 'Where I’m at', nameRated: '“rated or not”',
     nameMinRating: 'the minimum score', nameRelease: 'the release date', nameStillOwned: '“that I still own”', namePlaytime: 'the playtime', nameText: 'the search word',
     neverPlayed: 'Never played', alreadyPlayed: 'Already played', alreadyRated: 'Already rated', notRatedYet: 'Not rated yet', evenGone: 'Even if I no longer own it',
     ratedAtLeast: (rating) => `Rated ${rating} or higher`, releasedAfter: (year) => `Released after ${year}`, releasedBefore: (year) => `Released before ${year}`,
@@ -45,7 +45,7 @@ const M = msgs(
 );
 type T = typeof M.fr;
 const filterNames = (t: T): Record<keyof PickFilters, string> => ({
-  genres: t.nameGenre, themes: t.nameTheme, modes: t.nameMode, platforms: t.namePlatform, played: t.namePlayed, rated: t.nameRated, minRating: t.nameMinRating,
+  genres: t.nameGenre, themes: t.nameTheme, modes: t.nameMode, platforms: t.namePlatform, played: t.namePlayed, progress: t.nameProgress, rated: t.nameRated, minRating: t.nameMinRating,
   releasedAfter: t.nameRelease, releasedBefore: t.nameRelease, stillOwned: t.nameStillOwned, maxPlaytimeMinutes: t.namePlaytime, text: t.nameText,
 });
 
@@ -66,6 +66,7 @@ function chipsOf(f: PickFilters, t: T): Chip[] {
   const one = (k: keyof PickFilters, label: string) => out.push({ key: k, label, without: { ...f, [k]: undefined } });
   if (f.played === 'never') one('played', t.neverPlayed);
   if (f.played === 'played') one('played', t.alreadyPlayed);
+  if (f.progress) one('progress', progressLabel(f.progress));
   if (f.rated === true) one('rated', t.alreadyRated);
   if (f.rated === false) one('rated', t.notRatedYet);
   if (f.minRating !== undefined) one('minRating', t.ratedAtLeast(formatRating(f.minRating)));
@@ -148,6 +149,8 @@ export function Pick() {
                 <div className="chips">{['Single player', 'Multiplayer', 'Co-operative', 'Split screen'].map((m) => <button key={m} type="button" className="chip" aria-pressed={!!f.modes?.includes(m)} onClick={() => withFilters({ ...f, modes: toggle(f.modes, m) })}>{modeLabel(m)}</button>)}</div>
                 <p className="more-title">{t.platforms}</p>
                 <div className="chips">{vocab.platforms.map((p) => <button key={p} type="button" className="chip" aria-pressed={!!f.platforms?.includes(p)} onClick={() => withFilters({ ...f, platforms: toggle(f.platforms, p) })}>{platformOf(p).short}</button>)}</div>
+                <p className="more-title">{t.progressQ}</p>
+                <div className="chips">{PROGRESS.map((p) => <button key={p} type="button" className="chip" aria-pressed={f.progress === p} onClick={() => withFilters({ ...f, progress: f.progress === p ? undefined : p })}>{progressLabel(p)}</button>)}</div>
                 <p className="more-title">{t.playedQ}</p>
                 <div className="chips">
                   <button type="button" className="chip" aria-pressed={f.played === 'never'} onClick={() => withFilters({ ...f, played: f.played === 'never' ? undefined : 'never' })}>{t.neverPlayed}</button>

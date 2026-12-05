@@ -2,7 +2,7 @@ import type { Hono } from 'hono';
 import { fail, type Ctx } from './app.ts';
 import { libraryOf } from './library.ts';
 import type { PlatformId } from './platforms.ts';
-import type { Entry, Stats } from './types.ts';
+import { PROGRESS, type Entry, type Stats } from './types.ts';
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const mean = (l: number[]): number | null => (l.length ? round1(l.reduce((a, b) => a + b, 0) / l.length) : null);
@@ -55,6 +55,7 @@ export function computeStats(entries: Entry[]): Stats {
     byPlatform: desc(countBy(entries.flatMap((e) => e.ownerships.map((o) => o.platform)))).map(([platform, games]) => ({ platform: platform as PlatformId, games })),
     ratingHistogram: Array.from({ length: 11 }, (_, rating) => ({ rating, count: histogram.get(rating) ?? 0 })),
     byReleaseYear: [...countBy(entries.flatMap((e) => (e.game.releaseDate === null ? [] : [new Date(e.game.releaseDate).getUTCFullYear()])))].sort((a, b) => a[0] - b[0]).map(([year, games]) => ({ year, games })),
+    byProgress: PROGRESS.map((progress) => ({ progress, games: entries.filter((e) => e.progress === progress).length })).filter((p) => p.games > 0),
     byMode: desc(countBy(entries.flatMap((e) => e.game.modes))).map(([mode, games]) => ({ mode, games })),
     top: entries.filter((e) => e.rating !== null).sort((a, b) => b.rating! - a.rating! || (b.ratedAt ?? 0) - (a.ratedAt ?? 0)).slice(0, 10),
   };

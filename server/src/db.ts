@@ -95,5 +95,7 @@ export function openDb(path: string): DatabaseSync {
   if (!has('import_pending', 'platform')) db.exec('ALTER TABLE import_pending ADD COLUMN platform TEXT');
   // Le service d'origine dit que le membre y a joué (PlayStation, Nintendo, Xbox).
   if (!has('import_pending', 'played')) db.exec('ALTER TABLE import_pending ADD COLUMN played INTEGER NOT NULL DEFAULT 0');
+  // Où le membre en est du jeu : playing, finished, dropped, backlog, ou rien.
+  if (!has('entries', 'progress')) db.exec('ALTER TABLE entries ADD COLUMN progress TEXT');
   return db;
 }

@@ -23,6 +23,7 @@ export function matches(e: Entry, f: PickFilters): boolean {
   }
   if (f.played === 'never' && !e.neverPlayed) return false;
   if (f.played === 'played' && !e.played) return false;
+  if (f.progress && e.progress !== f.progress) return false;
   if (f.rated !== undefined && (e.rating !== null) !== f.rated) return false;
   if (f.minRating !== undefined && (e.rating === null || e.rating < f.minRating)) return false;
   if (f.releasedAfter && (e.game.releaseDate === null || e.game.releaseDate < day(f.releasedAfter))) return false;

@@ -3,7 +3,7 @@ import { api } from '../api.ts';
 import { Bars, Columns, Donut } from '../components/charts/Charts.tsx';
 import { Cover } from '../components/Cover.tsx';
 import { locale, msgs, tr } from '../i18n.ts';
-import { formatRating, genreLabel, modeLabel, platformOf } from '../labels.ts';
+import { formatRating, genreLabel, modeLabel, platformOf, progressLabel } from '../labels.ts';
 import type { Stats as StatsData } from '../types.ts';
 
 const M = msgs(
@@ -15,7 +15,7 @@ const M = msgs(
     theirFavorites: 'Ses genres préférés', myFavorites: 'Mes genres préférés',
     favoritesHint: 'Note moyenne des genres avec au moins 3 jeux notés. Un genre très noté pèse plus qu’un genre noté trois fois.',
     ratedCount: (n: number) => `${n} notés`, theirRatings: 'Ses notes', myRatings: 'Mes notes', perRating: 'Nombre de jeux par note',
-    byPlatform: 'Par plateforme', soloOrMulti: 'Solo ou à plusieurs', byYear: 'Par année de sortie', perYear: 'Nombre de jeux par année de sortie',
+    byPlatform: 'Par plateforme', byProgress: 'Où j’en suis', theirProgress: 'Où il ou elle en est', soloOrMulti: 'Solo ou à plusieurs', byYear: 'Par année de sortie', perYear: 'Nombre de jeux par année de sortie',
     theirTop: 'Ses mieux notés', myTop: 'Mes mieux notés',
     failed: 'Les stats n’ont pas pu être chargées.', retry: 'Réessayer', loading: 'Calcul des stats',
   },
@@ -27,7 +27,7 @@ const M = msgs(
     theirFavorites: 'Their favourite genres', myFavorites: 'My favourite genres',
     favoritesHint: 'Average score of genres with at least 3 rated games. A genre rated many times weighs more than one rated three times.',
     ratedCount: (n) => `${n} rated`, theirRatings: 'Their scores', myRatings: 'My scores', perRating: 'Number of games per score',
-    byPlatform: 'By platform', soloOrMulti: 'Solo or multiplayer', byYear: 'By release year', perYear: 'Number of games per release year',
+    byPlatform: 'By platform', byProgress: 'Where I’m at', theirProgress: 'Where they’re at', soloOrMulti: 'Solo or multiplayer', byYear: 'By release year', perYear: 'Number of games per release year',
     theirTop: 'Their top rated', myTop: 'My top rated',
     failed: 'The stats couldn’t be loaded.', retry: 'Try again', loading: 'Working out the stats',
   },
@@ -70,6 +70,13 @@ export function StatsView({ stats, href, owner }: { stats: StatsData; href?: (en
         <h3>{owner ? t.theirRatings : t.myRatings}</h3>
         <Columns label={t.perRating} bins={stats.ratingHistogram.map((b) => ({ label: String(b.rating), value: b.count }))} />
       </section>
+
+      {stats.byProgress.length > 0 && (
+        <section className="block">
+          <h3>{owner ? t.theirProgress : t.byProgress}</h3>
+          <Bars rows={stats.byProgress.map((p) => ({ label: progressLabel(p.progress), value: p.games }))} />
+        </section>
+      )}
 
       <section className="block">
         <h3>{t.byPlatform}</h3>

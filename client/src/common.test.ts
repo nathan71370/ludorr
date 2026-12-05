@@ -9,7 +9,7 @@ function entry(gameId: number, name: string, o: { rating?: number; modes?: strin
   return {
     id: nextEntry++,
     game: { id: gameId, igdbId: null, name, coverImageId: null, releaseDate: null, genres: [], themes: [], modes: o.modes ?? [], summary: null },
-    rating, review: null, played: rating !== null, neverPlayed: rating === null,
+    rating, review: null, played: rating !== null, progress: null, neverPlayed: rating === null,
     ownerships: [], createdAt: 0, updatedAt: 0, ratedAt: null,
   };
 }

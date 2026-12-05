@@ -29,6 +29,10 @@ export type Ownership = {
   lastPlayedAt: number | null;
 };
 
+/** Où le membre en est d'un jeu. « backlog » = à faire, pas encore commencé. */
+export type Progress = 'playing' | 'finished' | 'dropped' | 'backlog';
+export const PROGRESS: Progress[] = ['playing', 'finished', 'dropped', 'backlog'];
+
 export type Entry = {
   id: number;
   game: Game;
@@ -38,6 +42,7 @@ export type Entry = {
   played: boolean;
   /** ni note, ni avis, ni temps de jeu, ni coché */
   neverPlayed: boolean;
+  progress: Progress | null;
   ownerships: Ownership[];
   createdAt: number;
   updatedAt: number;
@@ -74,6 +79,7 @@ export type PickFilters = {
   modes?: string[];
   platforms?: PlatformId[];
   played?: 'never' | 'played';
+  progress?: Progress;
   rated?: boolean;
   minRating?: number;
   /** 'YYYY-MM-DD' */
@@ -119,6 +125,7 @@ export type Stats = {
   ratingHistogram: { rating: number; count: number }[];
   byReleaseYear: { year: number; games: number }[];
   byMode: { mode: string; games: number }[];
+  byProgress: { progress: Progress; games: number }[];
   top: Entry[];
 };
 

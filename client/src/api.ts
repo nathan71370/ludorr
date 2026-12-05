@@ -5,7 +5,7 @@ const M = msgs(
   { network: 'Connexion impossible. Vérifie ton réseau.', error: (status: number) => `Erreur ${status}` },
   { network: 'Could not connect. Check your network.', error: (status) => `Error ${status}` },
 );
-import type { Entry, IgdbGame, LinkInfo, Me, MemberSummary, Opinion, Pending, PickFilters, PickResult, PlatformId, Provider, Stats, SyncJob, Vocabulary } from './types.ts';
+import type { Entry, IgdbGame, LinkInfo, Me, MemberSummary, Opinion, Pending, PickFilters, PickResult, PlatformId, Progress, Provider, Stats, SyncJob, Vocabulary } from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -52,7 +52,7 @@ export const api = {
   changePassword: (current: string, next: string) => call<{ ok: true }>('POST', '/api/auth/password', { current, next }),
   library: (userId?: number) => call<Entry[]>('GET', `/api/library${user(userId)}`),
   addEntry: (gameId: number, platforms: PlatformChoice[], played = false) => call<Entry>('POST', '/api/entries', { gameId, platforms, played }),
-  patchEntry: (id: number, patch: { rating?: number | null; review?: string | null; played?: boolean }) => call<Entry>('PATCH', `/api/entries/${id}`, patch),
+  patchEntry: (id: number, patch: { rating?: number | null; review?: string | null; played?: boolean; progress?: Progress | null }) => call<Entry>('PATCH', `/api/entries/${id}`, patch),
   deleteEntry: (id: number) => call<{ ok: true }>('DELETE', `/api/entries/${id}`),
   setOwnership: (id: number, platform: PlatformId, o: { stillOwned?: boolean; physical?: boolean }) => call<Entry>('PUT', `/api/entries/${id}/ownerships/${platform}`, o),
   removeOwnership: (id: number, platform: PlatformId) => call<Entry>('DELETE', `/api/entries/${id}/ownerships/${platform}`),

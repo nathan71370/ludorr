@@ -1,11 +1,11 @@
-import { PLATFORMS, type Entry, type Ownership, type PlatformId } from './types.ts';
+import { PLATFORMS, type Entry, type Ownership, type PlatformId, type Progress } from './types.ts';
 
 export type Status = 'all' | 'never' | 'played' | 'toRate' | 'rated';
 export type Owned = 'all' | 'owned' | 'gone';
 export type Sort = 'name' | 'rating' | 'added' | 'release' | 'playtime';
-export type Filters = { q: string; platforms: PlatformId[]; genres: string[]; status: Status; owned: Owned };
+export type Filters = { q: string; platforms: PlatformId[]; genres: string[]; status: Status; owned: Owned; progress: Progress[] };
 
-export const DEFAULT_FILTERS: Filters = { q: '', platforms: [], genres: [], status: 'all', owned: 'all' };
+export const DEFAULT_FILTERS: Filters = { q: '', platforms: [], genres: [], status: 'all', owned: 'all', progress: [] };
 
 /** Minuscules, sans accents, espaces réduits : pour comparer ce que tape quelqu'un. */
 export function fold(s: string): string {
@@ -28,6 +28,7 @@ function matches(e: Entry, f: Filters, q: string): boolean {
   if (f.status === 'played' && !e.played) return false;
   if (f.status === 'toRate' && !(e.played && e.rating === null)) return false;
   if (f.status === 'rated' && e.rating === null) return false;
+  if (f.progress.length && !(e.progress && f.progress.includes(e.progress))) return false;
   if (f.owned === 'owned' && isGone(e)) return false;
   if (f.owned === 'gone' && !isGone(e)) return false;
   return true;

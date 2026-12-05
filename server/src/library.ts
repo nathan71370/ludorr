@@ -5,12 +5,12 @@ import { body, fail, type Ctx } from './app.ts';
 import { viewerOf } from './auth.ts';
 import { gameById, gameOf, type GameRow } from './games.ts';
 import { isPlatform, type PlatformId } from './platforms.ts';
-import type { Entry, Opinion, Ownership, Source } from './types.ts';
+import { PROGRESS, type Entry, type Opinion, type Ownership, type Progress, type Source } from './types.ts';
 
-type EntryRow = GameRow & { entry_id: number; rating: number | null; review: string | null; played: number; created_at: number; updated_at: number; rated_at: number | null };
+type EntryRow = GameRow & { entry_id: number; rating: number | null; review: string | null; played: number; progress: Progress | null; created_at: number; updated_at: number; rated_at: number | null };
 type OwnRow = { entry_id: number; platform: PlatformId; source: Source; still_owned: number; physical: number; playtime_minutes: number | null; last_played_at: number | null };
 
-const ENTRY_COLS = 'e.id AS entry_id, e.rating, e.review, e.played, e.created_at, e.updated_at, e.rated_at, g.*';
+const ENTRY_COLS = 'e.id AS entry_id, e.rating, e.review, e.played, e.progress, e.created_at, e.updated_at, e.rated_at, g.*';
 
 function ownershipOf(o: OwnRow): Ownership {
   return { platform: o.platform, source: o.source, stillOwned: !!o.still_owned, physical: !!o.physical, playtimeMinutes: o.playtime_minutes, lastPlayedAt: o.last_played_at };
@@ -26,6 +26,7 @@ function entryOf(row: EntryRow, ownerships: Ownership[]): Entry {
     review: row.review,
     played,
     neverPlayed: !played && row.rating === null && row.review === null,
+    progress: row.progress,
     ownerships,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -123,7 +124,12 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     }
     if ('played' in b) {
       if (typeof b.played !== 'boolean') return fail(c, 400, 'joue_invalide');
-      db.prepare('UPDATE entries SET played = ? WHERE id = ?').run(b.played ? 1 : 0, e.id);
+      // Dire qu'on n'y a pas joué efface « en cours », « terminé » ou « abandonné ».
+      db.prepare("UPDATE entries SET played = ?, progress = CASE WHEN ? = 0 AND progress != 'backlog' THEN NULL ELSE progress END WHERE id = ?").run(b.played ? 1 : 0, b.played ? 1 : 0, e.id);
+    }
+    if ('progress' in b) {
+      if (b.progress !== null && !PROGRESS.includes(b.progress as Progress)) return fail(c, 400, 'avancement_invalide');
+      db.prepare("UPDATE entries SET progress = ?, played = CASE WHEN ? IN ('playing', 'finished', 'dropped') THEN 1 ELSE played END WHERE id = ?").run(b.progress as string | null, b.progress as string | null, e.id);
     }
     db.prepare('UPDATE entries SET updated_at = ? WHERE id = ?').run(t, e.id);
     return c.json(entryFor(db, viewerOf(c).userId, e.id));

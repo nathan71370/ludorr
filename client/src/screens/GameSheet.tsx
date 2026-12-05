@@ -4,10 +4,10 @@ import { Cover } from '../components/Cover.tsx';
 import { PlatformBadge } from '../components/PlatformBadge.tsx';
 import { RatingInput } from '../components/RatingInput.tsx';
 import { msgs, tr } from '../i18n.ts';
-import { formatPlaytime, formatRating, genreLabel, modeLabel, platformLabel, platformOf, yearOf } from '../labels.ts';
+import { formatPlaytime, formatRating, genreLabel, modeLabel, platformLabel, platformOf, progressLabel, yearOf } from '../labels.ts';
 import { ownershipsInOrder, playtime } from '../libraryView.ts';
 import { libraryStore } from '../state.ts';
-import { PLATFORMS, type Entry, type Opinion, type PlatformId } from '../types.ts';
+import { PLATFORMS, PROGRESS, type Entry, type Opinion, type PlatformId } from '../types.ts';
 
 const M = msgs(
   {
@@ -16,6 +16,7 @@ const M = msgs(
     noReview: 'Pas d’avis écrit.', reviewPlaceholder: 'Ce que j’en ai pensé',
     platforms: 'Plateformes', physicalLower: 'physique', goneLower: 'ne l’a plus', gone: 'Je ne l’ai plus', physical: 'Physique',
     remove: 'Retirer', removePlatform: (name: string) => `Retirer ${name}`, noPlatform: 'Aucune plateforme.', addPlatform: 'Ajouter une plateforme',
+    progress: 'Où j’en suis', theirProgress: (name: string) => `Où en est ${name}`,
     played: 'J’y ai joué', others: 'Ce qu’en pensent les autres', summary: 'Résumé',
     confirmRemove: (name: string) => `Retirer « ${name} » de ta bibliothèque ? Sa note et son avis seront perdus.`, removeFromLibrary: 'Retirer de ma bibliothèque',
   },
@@ -25,6 +26,7 @@ const M = msgs(
     noReview: 'No written review.', reviewPlaceholder: 'What I thought of it',
     platforms: 'Platforms', physicalLower: 'physical', goneLower: 'no longer owns it', gone: 'I no longer own it', physical: 'Physical',
     remove: 'Remove', removePlatform: (name) => `Remove ${name}`, noPlatform: 'No platform.', addPlatform: 'Add a platform',
+    progress: 'Where I’m at', theirProgress: (name) => `Where ${name} is at`,
     played: 'I’ve played it', others: 'What the others think', summary: 'Summary',
     confirmRemove: (name) => `Remove “${name}” from your library? Its score and review will be lost.`, removeFromLibrary: 'Remove from my library',
   },
@@ -120,6 +122,17 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
             </div>
           ) : <button type="button" className="link" onClick={() => setAdding(true)}>{t.addPlatform}</button>)}
         </section>
+
+        {(!readOnly || entry.progress) && (
+          <section>
+            <h3>{readOnly ? t.theirProgress(ownerName ?? '') : t.progress}</h3>
+            {readOnly ? <p>{progressLabel(entry.progress!)}</p> : (
+              <div className="chips" role="group" aria-label={t.progress}>
+                {PROGRESS.map((p) => <button key={p} type="button" className="chip" aria-pressed={entry.progress === p} onClick={() => void update(entry.id, { progress: entry.progress === p ? null : p, ...(p !== 'backlog' && entry.progress !== p ? { played: true } : {}) })}>{progressLabel(p)}</button>)}
+              </div>
+            )}
+          </section>
+        )}
 
         {!readOnly && (
           <section>

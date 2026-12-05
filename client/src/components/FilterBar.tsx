@@ -1,7 +1,7 @@
 import { msgs, tr } from '../i18n.ts';
-import { genreLabel, platformOf } from '../labels.ts';
+import { genreLabel, platformOf, progressLabel } from '../labels.ts';
 import type { Filters, Owned, Sort, Status } from '../libraryView.ts';
-import type { PlatformId } from '../types.ts';
+import { PROGRESS, type PlatformId } from '../types.ts';
 import { PlatformGlyph } from './PlatformBadge.tsx';
 
 const M = msgs(
@@ -10,7 +10,7 @@ const M = msgs(
     byName: 'Nom', byRating: 'Note', byAdded: 'Ajout récent', byRelease: 'Date de sortie', byPlaytime: 'Temps de jeu',
     ownedAll: 'Possédés ou non', owned: 'Que je possède', gone: 'Que je n’ai plus',
     search: 'Chercher un jeu', sortBy: 'Trier par', status: 'Statut', platforms: 'Plateformes', allPlatforms: 'Toutes les plateformes',
-    genres: 'Genres', ownership: 'Possession', clear: 'Tout effacer', chosen: 'Plateformes choisies', remove: (name: string) => `Retirer ${name}`,
+    genres: 'Genres', more: 'Autres filtres', progress: 'Avancement', ownership: 'Possession', clear: 'Tout effacer', chosen: 'Plateformes choisies', remove: (name: string) => `Retirer ${name}`,
     count: (total: number) => `${total} jeux`, countOf: (count: number, total: number) => `${count} sur ${total} jeux`,
   },
   {
@@ -18,7 +18,7 @@ const M = msgs(
     byName: 'Name', byRating: 'Score', byAdded: 'Recently added', byRelease: 'Release date', byPlaytime: 'Playtime',
     ownedAll: 'Owned or not', owned: 'That I own', gone: 'That I no longer own',
     search: 'Search for a game', sortBy: 'Sort by', status: 'Status', platforms: 'Platforms', allPlatforms: 'All platforms',
-    genres: 'Genres', ownership: 'Ownership', clear: 'Clear all', chosen: 'Chosen platforms', remove: (name) => `Remove ${name}`,
+    genres: 'Genres', more: 'More filters', progress: 'Progress', ownership: 'Ownership', clear: 'Clear all', chosen: 'Chosen platforms', remove: (name) => `Remove ${name}`,
     count: (total) => (total === 1 ? '1 game' : `${total} games`), countOf: (count, total) => `${count} of ${total} games`,
   },
 );
@@ -37,7 +37,7 @@ type Props = {
 
 export function FilterBar({ filters, sort, count, total, platforms, genres, onFilters, onSort }: Props) {
   const t = tr(M);
-  const active = filters.genres.length + (filters.owned !== 'all' ? 1 : 0);
+  const active = filters.genres.length + filters.progress.length + (filters.owned !== 'all' ? 1 : 0);
   return (
     <div className="filters">
       <div className="filters-row">
@@ -68,7 +68,7 @@ export function FilterBar({ filters, sort, count, total, platforms, genres, onFi
           </details>
         )}
         <details className="more">
-          <summary className="chip">{t.genres}{active > 0 && <b>{active}</b>}</summary>
+          <summary className="chip">{t.more}{active > 0 && <b>{active}</b>}</summary>
           <div className="more-panel">
             <p className="more-title">{t.genres}</p>
             <div className="chips">
@@ -76,11 +76,15 @@ export function FilterBar({ filters, sort, count, total, platforms, genres, onFi
                 <button key={g} type="button" className="chip" aria-pressed={filters.genres.includes(g)} onClick={() => onFilters({ genres: toggle(filters.genres, g) })}>{genreLabel(g)}</button>
               ))}
             </div>
+            <p className="more-title">{t.progress}</p>
+            <div className="chips">
+              {PROGRESS.map((p) => <button key={p} type="button" className="chip" aria-pressed={filters.progress.includes(p)} onClick={() => onFilters({ progress: toggle(filters.progress, p) })}>{progressLabel(p)}</button>)}
+            </div>
             <p className="more-title">{t.ownership}</p>
             <div className="chips">
               {owneds(t).map(([v, l]) => <button key={v} type="button" className="chip" aria-pressed={filters.owned === v} onClick={() => onFilters({ owned: v })}>{l}</button>)}
             </div>
-            {active > 0 && <button type="button" className="link" onClick={() => onFilters({ genres: [], owned: 'all' })}>{t.clear}</button>}
+            {active > 0 && <button type="button" className="link" onClick={() => onFilters({ genres: [], progress: [], owned: 'all' })}>{t.clear}</button>}
           </div>
         </details>
       </div>

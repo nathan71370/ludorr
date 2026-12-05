@@ -13,6 +13,7 @@ function entry(name: string, o: Partial<Entry> & { genres?: string[]; platforms?
     id,
     game: { id, igdbId: null, name, coverImageId: null, releaseDate: o.year ? Date.UTC(o.year, 0, 1) : null, genres: o.genres ?? [], themes: [], modes: [], summary: null },
     rating, review: o.review ?? null, played, neverPlayed: !played && rating === null && !o.review,
+    progress: o.progress ?? null,
     ownerships, createdAt: o.createdAt ?? id, updatedAt: 0, ratedAt: null,
   };
 }
@@ -36,6 +37,11 @@ describe('applyView', () => {
   test('la recherche ignore les accents', () => expect(names(applyView(LIB, f({ q: 'pokemon' }), 'name'))).toEqual(['Pokémon Platine']));
   test('plateforme, genre et statut se combinent', () => {
     expect(names(applyView(LIB, f({ platforms: ['steam'], genres: ['Simulator'], status: 'never' }), 'name'))).toEqual(['Planet Zoo']);
+  });
+  test('l’avancement : un ou plusieurs états', () => {
+    const lib = [entry('A', { progress: 'playing' }), entry('B', { progress: 'finished' }), entry('C')];
+    expect(names(applyView(lib, f({ progress: ['playing'] }), 'name'))).toEqual(['A']);
+    expect(names(applyView(lib, f({ progress: ['playing', 'finished'] }), 'name'))).toEqual(['A', 'B']);
   });
   test('plusieurs plateformes : l’une ou l’autre', () => expect(names(applyView(LIB, f({ platforms: ['dsi', 'ps5'] }), 'name'))).toEqual(['Astro Bot', 'Pokémon Platine']));
   test('statut « noté »', () => expect(names(applyView(LIB, f({ status: 'rated' }), 'name'))).toEqual(['Hades', 'Pokémon Platine']));

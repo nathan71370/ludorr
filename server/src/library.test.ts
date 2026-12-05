@@ -192,3 +192,28 @@ test('cocher « je ne l’ai plus » sur une fiche coche « j’y ai joué », q
   const back = await r.put(`/api/entries/${id}/ownerships/steam`, { stillOwned: true });
   assert.equal(back.body.played, false);
 });
+
+test('l’avancement : en cours, terminé, abandonné marquent comme joué ; à faire non', async () => {
+  const r = rig();
+  const id = await add(r, game(r, 'Hades'));
+  assert.equal((await r.get('/api/library')).body[0].progress, null);
+  const backlog = await r.patch(`/api/entries/${id}`, { progress: 'backlog' });
+  assert.equal(backlog.body.progress, 'backlog');
+  assert.equal(backlog.body.played, false);
+  for (const p of ['playing', 'finished', 'dropped']) {
+    const res = await r.patch(`/api/entries/${id}`, { progress: p });
+    assert.equal(res.body.progress, p);
+    assert.equal(res.body.played, true);
+  }
+  assert.equal((await r.patch(`/api/entries/${id}`, { progress: null })).body.progress, null);
+  assert.equal((await r.patch(`/api/entries/${id}`, { progress: 'presque' })).status, 400);
+});
+
+test('décocher « j’y ai joué » efface un avancement qui suppose d’avoir joué', async () => {
+  const r = rig();
+  const id = await add(r, game(r, 'Hades'));
+  await r.patch(`/api/entries/${id}`, { progress: 'finished' });
+  const res = await r.patch(`/api/entries/${id}`, { played: false });
+  assert.equal(res.body.played, false);
+  assert.equal(res.body.progress, null);
+});
