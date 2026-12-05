@@ -15,7 +15,7 @@ const M = msgs(
   },
   {
     title: 'Latest news',
-    added: 'added {g}', rated: 'gave {g} a {v}', reviewed: 'reviewed {g}', wished: 'wants {g}',
+    added: 'added {g}', rated: 'rated {g} {v}/10', reviewed: 'reviewed {g}', wished: 'wants {g}',
     playing: 'started {g}', finished: 'finished {g}', dropped: 'dropped {g}', backlog: 'put {g} on their to-play list',
   },
 );

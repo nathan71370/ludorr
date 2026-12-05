@@ -23,7 +23,13 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 - **Imports**: Steam, Epic Games, PlayStation, Xbox, Nintendo and Meta Quest, with playtime when the service provides it. Syncing again never touches your scores or reviews, and never brings back a game you removed by hand.
 - **A score out of 10 and a review** for each game, plus a "to rate" queue for the ones you played and never scored.
 - **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence if one is configured; otherwise it falls back to keywords.
+- **Where you are with each game**: playing, finished, dropped or to play, plus the average time to finish it (from IGDB), which the pick can use ("something short").
+- **Lists and rankings**: a top 10, games to play in co-op, whatever you like; drag to reorder.
+- **Wishlist**: the games you want but do not own yet, and who among your friends already has them.
 - **With friends**: everyone has an account, can browse the others' libraries and reviews read-only, and can look up the **games in common** with one or several people.
+- **Latest news and recommendations**: what the others added, rated or finished, and the games you own, never played, and that they scored 8 or more.
+- **Year in review**: games added, rated and finished this year, your best ones, your genres, and the group's favourite.
+- **Open in the launcher**: on a computer, a game's page opens it in Steam, Epic Games, the Xbox app or Battle.net.
 - **Stats**: genres you play, genres you rate best, your scores, platforms, solo versus multiplayer, release years, hours played.
 - **In English or French**: each person picks their language in the settings; without a choice, the app follows the device.
 - Light and dark themes, designed for phones, installable as an app.
