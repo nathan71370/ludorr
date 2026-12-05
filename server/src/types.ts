@@ -160,6 +160,10 @@ export type Recap = {
   groupFavorite: { game: Game; averageRating: number; raters: number } | null;
 };
 
+export type ListSummary = { id: number; name: string; ranked: boolean; count: number; gameIds: number[]; covers: Pick<Game, 'name' | 'coverImageId'>[] };
+/** Une liste de jeux et son contenu, dans l'ordre. `ranked` : l'ordre est un classement. */
+export type GameList = { id: number; name: string; ranked: boolean; mine: boolean; userId: number; owner: string; games: Game[] };
+
 export type Features = { igdb: boolean; steam: boolean; epic: boolean; psn: boolean; xbox: boolean; nintendo: boolean; quest: boolean; llm: boolean };
 export type Me = { userId: number; pseudo: string; isAdmin: boolean; avatarUrl: string | null; logoutHref: string | null; authMode: 'sso' | 'local' | 'none'; features: Features; epicLoginUrl: string | null };
 export type MemberSummary = { userId: number; pseudo: string; avatarUrl: string | null; games: number; rated: number; averageRating: number | null };

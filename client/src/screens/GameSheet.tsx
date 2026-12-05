@@ -7,7 +7,7 @@ import { msgs, tr } from '../i18n.ts';
 import { formatPlaytime, formatRating, genreLabel, modeLabel, platformLabel, platformOf, progressLabel, yearOf } from '../labels.ts';
 import { ownershipsInOrder, playtime } from '../libraryView.ts';
 import { libraryStore } from '../state.ts';
-import { PLATFORMS, PROGRESS, type Entry, type Opinion, type PlatformId } from '../types.ts';
+import { PLATFORMS, PROGRESS, type Entry, type ListSummary, type Opinion, type PlatformId } from '../types.ts';
 
 const M = msgs(
   {
@@ -16,6 +16,7 @@ const M = msgs(
     noReview: 'Pas d’avis écrit.', reviewPlaceholder: 'Ce que j’en ai pensé',
     platforms: 'Plateformes', physicalLower: 'physique', goneLower: 'ne l’a plus', gone: 'Je ne l’ai plus', physical: 'Physique',
     remove: 'Retirer', removePlatform: (name: string) => `Retirer ${name}`, noPlatform: 'Aucune plateforme.', addPlatform: 'Ajouter une plateforme',
+    lists: 'Mes listes', noLists: 'Créer une liste',
     progress: 'Où j’en suis', theirProgress: (name: string) => `Où en est ${name}`,
     played: 'J’y ai joué', others: 'Ce qu’en pensent les autres', summary: 'Résumé',
     confirmRemove: (name: string) => `Retirer « ${name} » de ta bibliothèque ? Sa note et son avis seront perdus.`, removeFromLibrary: 'Retirer de ma bibliothèque',
@@ -26,6 +27,7 @@ const M = msgs(
     noReview: 'No written review.', reviewPlaceholder: 'What I thought of it',
     platforms: 'Platforms', physicalLower: 'physical', goneLower: 'no longer owns it', gone: 'I no longer own it', physical: 'Physical',
     remove: 'Remove', removePlatform: (name) => `Remove ${name}`, noPlatform: 'No platform.', addPlatform: 'Add a platform',
+    lists: 'My lists', noLists: 'Create a list',
     progress: 'Where I’m at', theirProgress: (name) => `Where ${name} is at`,
     played: 'I’ve played it', others: 'What the others think', summary: 'Summary',
     confirmRemove: (name) => `Remove “${name}” from your library? Its score and review will be lost.`, removeFromLibrary: 'Remove from my library',
@@ -40,6 +42,11 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
   const [review, setReview] = useState(entry.review ?? '');
   const [opinions, setOpinions] = useState<Opinion[]>([]);
   const [adding, setAdding] = useState(false);
+  const [lists, setLists] = useState<ListSummary[]>([]);
+  useEffect(() => { if (!readOnly) api.lists().then(setLists).catch(() => {}); }, [readOnly]);
+  const inList = (l: ListSummary) => l.gameIds.includes(entry.game.id);
+  const toggleList = (l: ListSummary) => void (inList(l) ? api.removeFromList(l.id, entry.game.id) : api.addToList(l.id, entry.game.id))
+    .then((full) => setLists((all) => all.map((x) => (x.id === l.id ? { ...x, gameIds: full.games.map((g) => g.id), count: full.games.length } : x)))).catch(() => {});
   const panel = useRef<HTMLElement>(null);
   const { update, put, remove } = libraryStore.getState();
   // Avis en cours de frappe, pas encore enregistré. Fermer la fiche (Échap, retour arrière) ne passe pas par onBlur.
@@ -138,6 +145,16 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
         {!readOnly && (
           <section>
             <label className="check"><input type="checkbox" checked={entry.played} disabled={entry.rating !== null || minutes > 0} onChange={(e) => void update(entry.id, { played: e.target.checked })} />{t.played}</label>
+          </section>
+        )}
+
+        {!readOnly && (
+          <section>
+            <h3>{t.lists}</h3>
+            <div className="chips" role="group" aria-label={t.lists}>
+              {lists.map((l) => <button key={l.id} type="button" className="chip" aria-pressed={inList(l)} onClick={() => toggleList(l)}>{l.name}</button>)}
+              <a className="link" href="#/listes">{t.noLists}</a>
+            </div>
           </section>
         )}
 

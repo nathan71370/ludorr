@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
+import { ListCards } from './Lists.tsx';
 import { msgs, tr } from '../i18n.ts';
 import { DEFAULT_FILTERS, type Filters, type Sort } from '../libraryView.ts';
 import { go } from '../nav.ts';
@@ -12,12 +13,12 @@ import { StatsView } from './Stats.tsx';
 const M = msgs(
   {
     failed: 'Ce profil n’a pas pu être chargé.', back: 'Retour aux membres', loading: 'Chargement du profil',
-    noAccess: 'Ce membre n’a pas accès à Ludorr.', viewing: 'Ce que tu regardes', games: 'Jeux', stats: 'Stats',
+    noAccess: 'Ce membre n’a pas accès à Ludorr.', viewing: 'Ce que tu regardes', games: 'Jeux', stats: 'Stats', lists: 'Listes',
     noGames: (pseudo: string) => `${pseudo} n’a encore ajouté aucun jeu.`, computing: 'Calcul des stats',
   },
   {
     failed: 'This profile couldn’t be loaded.', back: 'Back to members', loading: 'Loading profile',
-    noAccess: 'This member doesn’t have access to Ludorr.', viewing: 'What you’re viewing', games: 'Games', stats: 'Stats',
+    noAccess: 'This member doesn’t have access to Ludorr.', viewing: 'What you’re viewing', games: 'Games', stats: 'Stats', lists: 'Lists',
     noGames: (pseudo) => `${pseudo} hasn’t added any games yet.`, computing: 'Working out the stats',
   },
 );
@@ -29,7 +30,7 @@ export function Profile({ userId, gameEntry }: { userId: number; gameEntry?: num
   const [library, setLibrary] = useState<Entry[] | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [failed, setFailed] = useState(false);
-  const [view, setView] = useState<'games' | 'stats'>('games');
+  const [view, setView] = useState<'games' | 'stats' | 'lists'>('games');
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [sort, setSort] = useState<Sort>('name');
 
@@ -64,6 +65,7 @@ export function Profile({ userId, gameEntry }: { userId: number; gameEntry?: num
         <div className="chips" role="group" aria-label={t.viewing}>
           <button type="button" className="chip" aria-pressed={view === 'games'} onClick={() => setView('games')}>{t.games}</button>
           <button type="button" className="chip" aria-pressed={view === 'stats'} onClick={() => setView('stats')}>{t.stats}</button>
+          <button type="button" className="chip" aria-pressed={view === 'lists'} onClick={() => setView('lists')}>{t.lists}</button>
         </div>
       </div>
       {view === 'games' ? (
@@ -72,7 +74,7 @@ export function Profile({ userId, gameEntry }: { userId: number; gameEntry?: num
           href={(e) => `${base}/jeu/${e.id}`}
           empty={<p>{t.noGames(member.pseudo)}</p>}
         />
-      ) : stats ? <StatsView stats={stats} owner={member.pseudo} href={(id) => `${base}/jeu/${id}`} /> : <p className="muted" aria-busy="true">{t.computing}</p>}
+      ) : view === 'lists' ? <ListCards userId={userId} ownerName={member.pseudo} /> : stats ? <StatsView stats={stats} owner={member.pseudo} href={(id) => `${base}/jeu/${id}`} /> : <p className="muted" aria-busy="true">{t.computing}</p>}
       {open && <GameSheet entry={open} readOnly ownerName={member.pseudo} onClose={() => go(base)} />}
     </>
   );

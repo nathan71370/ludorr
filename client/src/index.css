@@ -383,3 +383,28 @@ code { font-size: 0.92em; padding: 1px 5px; border-radius: 4px; background: var(
 .recap .chip[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .recap-fav-row { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: center; }
 .recap-note { margin: 0; }
+
+/* Listes de jeux */
+.list-new { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 20px; }
+.list-new .field { flex: 1 1 220px; max-width: 360px; }
+.list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+.list-cards a { display: grid; gap: 4px; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid transparent; }
+.list-cards a:hover { border-color: var(--ink); }
+.list-cards b { font: 700 17px/1.25 var(--display); margin-top: 6px; }
+.list-covers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; min-height: 60px; border-radius: 8px; container-type: inline-size; }
+.list-covers:empty { background: var(--sunk); }
+.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 16px; }
+.list-head h2 { font: 800 24px/1.1 var(--display); margin: 0; }
+.list-tools, .list-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.list-games { max-width: 760px; }
+.list-games > li[draggable='true'] { cursor: grab; }
+.list-games > li[data-dragged] { opacity: 0.4; }
+.list-games > li[data-over] { outline: 2px solid var(--ink); outline-offset: -2px; }
+.list-ranked > li { grid-template-columns: 32px 52px 1fr auto; }
+.list-rank { font: 800 20px/1 var(--display); text-align: center; font-variant-numeric: tabular-nums; }
+.icon-btn { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font-size: 15px; }
+.icon-btn:hover:not(:disabled) { border-color: var(--ink); }
+.icon-btn:disabled { opacity: 0.3; }
+@media (max-width: 560px) {
+  .list-ranked > li { grid-template-columns: 26px 44px 1fr; }
+}

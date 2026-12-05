@@ -117,6 +117,21 @@ export function openDb(path: string): DatabaseSync {
       at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS activity_at ON activity(at);
+    -- Listes de jeux d'un membre ; ranked = l'ordre est un classement.
+    CREATE TABLE IF NOT EXISTS lists (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      ranked INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS list_items (
+      list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+      game_id INTEGER NOT NULL REFERENCES games(id),
+      position INTEGER NOT NULL,
+      PRIMARY KEY (list_id, game_id)
+    );
   `);
   return db;
 }
