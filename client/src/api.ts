@@ -54,7 +54,7 @@ export const api = {
   addEntry: (gameId: number, platforms: PlatformChoice[], played = false) => call<Entry>('POST', '/api/entries', { gameId, platforms, played }),
   patchEntry: (id: number, patch: { rating?: number | null; review?: string | null; played?: boolean; progress?: Progress | null }) => call<Entry>('PATCH', `/api/entries/${id}`, patch),
   deleteEntry: (id: number) => call<{ ok: true }>('DELETE', `/api/entries/${id}`),
-  setOwnership: (id: number, platform: PlatformId, o: { stillOwned?: boolean; physical?: boolean }) => call<Entry>('PUT', `/api/entries/${id}/ownerships/${platform}`, o),
+  setOwnership: (id: number, platform: PlatformId, o: { stillOwned?: boolean; physical?: boolean; playtimeMinutes?: number | null }) => call<Entry>('PUT', `/api/entries/${id}/ownerships/${platform}`, o),
   removeOwnership: (id: number, platform: PlatformId) => call<Entry>('DELETE', `/api/entries/${id}/ownerships/${platform}`),
   opinions: (gameId: number) => call<Opinion[]>('GET', `/api/games/${gameId}/opinions`),
   search: (q: string) => call<IgdbGame[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),

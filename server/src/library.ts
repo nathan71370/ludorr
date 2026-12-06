@@ -170,7 +170,11 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     const platform = c.req.param('platform');
     if (!isPlatform(platform)) return fail(c, 400, 'plateforme_invalide');
     const b = await body(c);
+    // un temps saisi à la main : des minutes entières, ou null pour l’effacer (une synchro qui donne un temps le remplace)
+    const time = b.playtimeMinutes;
+    if (time !== undefined && time !== null && !(typeof time === 'number' && Number.isInteger(time) && time >= 0 && time <= 60 * 100_000)) return fail(c, 400, 'temps_invalide');
     addOwnership(db, e.id, { platform, stillOwned: b.stillOwned !== false, physical: b.physical === true });
+    if (time !== undefined) db.prepare('UPDATE ownerships SET playtime_minutes = ? WHERE entry_id = ? AND platform = ?').run(time || null, e.id, platform);
     if (typeof b.stillOwned === 'boolean') db.prepare('UPDATE ownerships SET still_owned = ? WHERE entry_id = ? AND platform = ?').run(b.stillOwned ? 1 : 0, e.id, platform);
     // Un jeu qu’on n’a plus, on y a joué : la case se coche d’elle-même (et se décoche à la main).
     if (b.stillOwned === false) db.prepare('UPDATE entries SET played = 1 WHERE id = ?').run(e.id);

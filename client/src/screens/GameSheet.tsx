@@ -3,7 +3,7 @@ import { api } from '../api.ts';
 import { Cover } from '../components/Cover.tsx';
 import { PlatformBadge } from '../components/PlatformBadge.tsx';
 import { RatingInput } from '../components/RatingInput.tsx';
-import { msgs, tr } from '../i18n.ts';
+import { locale, msgs, tr } from '../i18n.ts';
 import { formatPlaytime, formatRating, genreLabel, modeLabel, platformLabel, platformOf, progressLabel, yearOf } from '../labels.ts';
 import { ownershipsInOrder, playtime } from '../libraryView.ts';
 import { libraryStore } from '../state.ts';
@@ -11,7 +11,7 @@ import { PLATFORMS, PROGRESS, canBePhysical, type Entry, type ListSummary, type 
 
 const M = msgs(
   {
-    close: 'Fermer la fiche', playtime: (time: string) => `${time} de jeu`, toBeat: (time: string) => `Environ ${time} pour le finir`,
+    hoursPlayed: 'Temps de jeu', hoursUnit: 'h', syncReplaces: 'Remplacé à la prochaine synchro si la plateforme donne le temps.', close: 'Fermer la fiche', playtime: (time: string) => `${time} de jeu`, toBeat: (time: string) => `Environ ${time} pour le finir`,
     theirRating: (name: string) => `La note de ${name}`, myRating: 'Ma note', theirReview: (name: string) => `L’avis de ${name}`, myReview: 'Mon avis',
     noReview: 'Pas d’avis écrit.', reviewPlaceholder: 'Ce que j’en ai pensé',
     platforms: 'Plateformes', physicalLower: 'physique', goneLower: 'ne l’a plus', gone: 'Je ne l’ai plus', physical: 'Physique',
@@ -24,7 +24,7 @@ const M = msgs(
     confirmRemove: (name: string) => `Retirer « ${name} » de ta bibliothèque ? Sa note et son avis seront perdus.`, removeFromLibrary: 'Retirer de ma bibliothèque',
   },
   {
-    close: 'Close the game page', playtime: (time) => `${time} played`, toBeat: (time) => `About ${time} to finish`,
+    hoursPlayed: 'Playtime', hoursUnit: 'h', syncReplaces: 'Replaced at the next sync if the platform reports the time.', close: 'Close the game page', playtime: (time) => `${time} played`, toBeat: (time) => `About ${time} to finish`,
     theirRating: (name) => `${name}’s score`, myRating: 'My score', theirReview: (name) => `${name}’s review`, myReview: 'My review',
     noReview: 'No written review.', reviewPlaceholder: 'What I thought of it',
     platforms: 'Platforms', physicalLower: 'physical', goneLower: 'no longer owns it', gone: 'I no longer own it', physical: 'Physical',
@@ -127,6 +127,7 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
                       <div className="owns-edit">
                         <label className="check"><input type="checkbox" checked={!o.stillOwned} onChange={(e) => void api.setOwnership(entry.id, o.platform, { stillOwned: !e.target.checked }).then(put)} />{t.gone}</label>
                         {canBePhysical(o.platform) && <label className="check"><input type="checkbox" checked={o.physical} onChange={(e) => void api.setOwnership(entry.id, o.platform, { physical: e.target.checked }).then(put)} />{t.physical}</label>}
+                        <PlaytimeField key={o.playtimeMinutes ?? 0} minutes={o.playtimeMinutes} label={t.hoursPlayed} unit={t.hoursUnit} hint={o.source !== 'manual' ? t.syncReplaces : undefined} onChange={(m) => void api.setOwnership(entry.id, o.platform, { playtimeMinutes: m }).then(put)} />
                         <button type="button" className="link danger" onClick={() => void api.removeOwnership(entry.id, o.platform).then(put)} aria-label={t.removePlatform(platformLabel(o.platform))}>{t.remove}</button>
                       </div>
                     )}
@@ -194,5 +195,26 @@ export function GameSheet({ entry, onClose, readOnly, ownerName }: Props) {
         )}
       </aside>
     </div>
+  );
+}
+
+/** Le temps de jeu d'une plateforme, saisi en heures (12 ou 12,5) et envoyé en minutes quand on quitte le champ. */
+function PlaytimeField({ minutes, label, unit, hint, onChange }: { minutes: number | null; label: string; unit: string; hint?: string; onChange: (minutes: number | null) => void }) {
+  const shown = minutes ? String(Math.round(minutes / 6) / 10).replace('.', locale().startsWith('fr') ? ',' : '.') : '';
+  const [text, setText] = useState(shown);
+  const commit = () => {
+    const hours = Number(text.trim().replace(',', '.'));
+    if (!text.trim()) { if (minutes) onChange(null); return; }
+    if (!Number.isFinite(hours) || hours < 0 || hours > 100_000) { setText(shown); return; }
+    const next = Math.round(hours * 60);
+    if (next !== (minutes ?? 0)) onChange(next || null); else setText(shown);
+  };
+  return (
+    <label className="owns-time">
+      <span>{label}</span>
+      <input className="field" inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      <span className="muted">{unit}</span>
+      {hint && <small className="muted">{hint}</small>}
+    </label>
   );
 }

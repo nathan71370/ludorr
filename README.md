@@ -20,7 +20,7 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 ## What it does
 
 - **One library for everything**: 41 platforms, from the Game Boy to the Switch 2, with cover art, genres and game modes pulled from IGDB. A game you own on several machines is still a single entry.
-- **Imports**: Steam, Epic Games, PlayStation, Xbox, Nintendo and Meta Quest, with playtime when the service provides it. Syncing again never touches your scores or reviews, and never brings back a game you removed by hand.
+- **Imports**: Steam, Epic Games, PlayStation, Xbox, Nintendo and Meta Quest, with playtime when the service provides it (you can type it in yourself otherwise). Syncing again never touches your scores or reviews, and never brings back a game you removed by hand.
 - **A score out of 10 and a review** for each game, plus a "to rate" queue for the ones you played and never scored.
 - **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence if one is configured; otherwise it falls back to keywords.
 - **Where you are with each game**: playing, finished, retired (played a lot, cannot be finished, not playing any more), dropped or to play. A game you played in the last two weeks moves to "playing" by itself after a sync. Plus the average time to finish it (from IGDB), which the pick can use ("something short").

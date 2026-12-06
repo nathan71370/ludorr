@@ -238,3 +238,21 @@ test('« rangé » : un jeu sans fin auquel on ne joue plus ; il compte comme jo
   r.as(2, 'Bob');
   assert.deepEqual((await r.get('/api/activity')).body.filter((a: any) => a.kind === 'progress'), []);
 });
+
+test('on saisit un temps de jeu à la main sur une plateforme, et on peut l\'effacer', async () => {
+  const r = rig();
+  const id = await add(r, game(r, 'Hades'));
+  const set = await r.put(`/api/entries/${id}/ownerships/steam`, { playtimeMinutes: 90 });
+  assert.equal(set.body.ownerships[0].playtimeMinutes, 90);
+  assert.equal(set.body.played, true);
+  const kept = await r.put(`/api/entries/${id}/ownerships/steam`, { stillOwned: true });
+  assert.equal(kept.body.ownerships[0].playtimeMinutes, 90);
+  const cleared = await r.put(`/api/entries/${id}/ownerships/steam`, { playtimeMinutes: null });
+  assert.equal(cleared.body.ownerships[0].playtimeMinutes, null);
+});
+
+test('un temps de jeu qui n\'est pas un nombre de minutes raisonnable est refusé', async () => {
+  const r = rig();
+  const id = await add(r, game(r, 'Hades'));
+  for (const bad of [-5, 1.5, 'beaucoup', 60 * 100_001]) assert.equal((await r.put(`/api/entries/${id}/ownerships/steam`, { playtimeMinutes: bad })).status, 400);
+});

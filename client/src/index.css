@@ -169,6 +169,9 @@ a.nav-me:hover, a.nav-me[aria-current='page'] { color: var(--ink); background: v
 .owns-open { text-decoration: none; }
 .owns-edit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 10px; border-radius: 10px; background: var(--sunk); }
 .owns-edit .link { margin-left: auto; }
+.owns-time { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; }
+.owns-time .field { width: 84px; padding: 6px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.owns-time small { flex-basis: 100%; font-size: 12.5px; }
 .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
 .check input { width: 16px; height: 16px; accent-color: var(--action); }
 .opinions { display: grid; gap: 12px; }
