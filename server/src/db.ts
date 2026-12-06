@@ -135,5 +135,32 @@ export function openDb(path: string): DatabaseSync {
       PRIMARY KEY (list_id, game_id)
     );
   `);
+  db.exec(`
+    -- Ce que l'app a à dire à un membre (bilan de l'année prêt…). Une seule fois par sujet.
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      value TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      read_at INTEGER,
+      UNIQUE (user_id, kind, value)
+    );
+    -- Reprises de données faites une seule fois.
+    CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+  `);
+  // Le dernier lancement du jeu dont l'avancement automatique a déjà tenu compte.
+  if (!has('entries', 'auto_played_at')) db.exec('ALTER TABLE entries ADD COLUMN auto_played_at INTEGER');
+  progressFromPlaytime(db);
   return db;
+}
+
+/**
+ * Reprise unique, à l'arrivée de l'avancement : un jeu noté, sans statut, avec du temps de jeu passe en « en cours ».
+ * Ne touche à aucun statut déjà posé, et ne rejoue jamais (un statut retiré ensuite à la main reste retiré).
+ */
+export function progressFromPlaytime(db: DatabaseSync): void {
+  if (db.prepare("SELECT 1 FROM meta WHERE key = 'progress_from_playtime'").get()) return;
+  db.prepare("UPDATE entries SET progress = 'playing', played = 1 WHERE progress IS NULL AND rating IS NOT NULL AND EXISTS (SELECT 1 FROM ownerships o WHERE o.entry_id = entries.id AND o.playtime_minutes > 0)").run();
+  db.prepare("INSERT INTO meta (key, value) VALUES ('progress_from_playtime', 'fait')").run();
 }

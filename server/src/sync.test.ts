@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { DatabaseSync } from 'node:sqlite';
 import { rig, T0, type Rig } from './apptest.ts';
-import { openDb } from './db.ts';
+import { openDb, progressFromPlaytime } from './db.ts';
 import { upsertGame } from './games.ts';
 import { addOwnership, ensureEntry, libraryOf } from './library.ts';
 import { importOwned, mergeGuessedDuplicates, ownedIds, ownedMatch } from './sync.ts';
@@ -373,4 +373,69 @@ test('un titre PlayStation non reconnu attend avec sa console, et la garde quand
   assert.equal(p.source, 'psn');
   const e = (await w.r.post(`/api/pending/${p.id}/resolve`, { igdbId: 999 })).body;
   assert.deepEqual(e.ownerships.map((o: any) => [o.platform, o.source, o.playtimeMinutes]), [['ps5', 'psn', 12]]);
+});
+
+const DAY = 86_400_000;
+const progressOf = async (r: Rig) => Object.fromEntries((await r.get('/api/library')).body.map((e: any) => [e.game.name, e.progress]));
+
+test('un jeu lancé ces derniers jours passe tout seul en « en cours », pas un jeu lancé il y a longtemps', async () => {
+  const w = world();
+  w.owned = [{ ...sg(620, 'Portal 2', 615), lastPlayedAt: T0 - 3 * DAY }, { ...sg(1145360, 'Hades', 300), lastPlayedAt: T0 - 60 * DAY }];
+  await w.r.post('/api/links/steam', { input: ID });
+  await sync(w.r, false);
+  assert.deepEqual(await progressOf(w.r), { Hades: null, 'Portal 2': 'playing' });
+  w.r.as(2, 'Bob');
+  assert.deepEqual((await w.r.get('/api/activity')).body.map((a: any) => [a.game.name, a.kind, a.value]), [['Portal 2', 'progress', 'playing']]);
+});
+
+test('l’avancement automatique ne réécrit jamais un statut posé à la main, sauf « à faire »', async () => {
+  const w = world();
+  w.owned = [sg(620, 'Portal 2', 615), sg(1145360, 'Hades', 300)];
+  await w.r.post('/api/links/steam', { input: ID });
+  await sync(w.r, false);
+  const lib = (await w.r.get('/api/library')).body;
+  await w.r.patch(`/api/entries/${lib[0].id}`, { progress: 'backlog' });
+  await w.r.patch(`/api/entries/${lib[1].id}`, { progress: 'finished' });
+  w.r.advance(DAY);
+  w.owned = [{ ...sg(620, 'Portal 2', 700), lastPlayedAt: w.r.now() - 1000 }, { ...sg(1145360, 'Hades', 400), lastPlayedAt: w.r.now() - 1000 }];
+  await sync(w.r);
+  assert.deepEqual(await progressOf(w.r), { Hades: 'playing', 'Portal 2': 'finished' });
+});
+
+test('un statut retiré à la main ne revient pas tant que le jeu n’a pas été relancé', async () => {
+  const w = world();
+  w.owned = [{ ...sg(620, 'Portal 2', 615), lastPlayedAt: T0 - DAY }];
+  await w.r.post('/api/links/steam', { input: ID });
+  await sync(w.r, false);
+  const [e] = (await w.r.get('/api/library')).body;
+  await w.r.patch(`/api/entries/${e.id}`, { progress: null });
+  await sync(w.r);
+  assert.deepEqual(await progressOf(w.r), { 'Portal 2': null });
+  w.r.advance(DAY);
+  w.owned = [{ ...sg(620, 'Portal 2', 700), lastPlayedAt: w.r.now() - 1000 }];
+  await sync(w.r);
+  assert.deepEqual(await progressOf(w.r), { 'Portal 2': 'playing' });
+});
+
+test('reprise unique : un jeu noté, sans statut, avec du temps de jeu passe en « en cours »', () => {
+  const db = openDb(':memory:');
+  const mk = (name: string, over: { rating?: number | null; progress?: string | null; minutes?: number | null }) => {
+    const { id } = ensureEntry(db, 1, upsertGame(db, { igdbId: null, name, coverImageId: null, releaseDate: null, genres: [], themes: [], modes: [], summary: null }, T0), T0);
+    addOwnership(db, id, { platform: 'steam', source: 'steam', externalId: name, playtimeMinutes: over.minutes ?? null });
+    db.prepare('UPDATE entries SET rating = ?, progress = ? WHERE id = ?').run(over.rating ?? null, over.progress ?? null, id);
+  };
+  mk('Noté et joué', { rating: 8, minutes: 120 });
+  mk('Déjà terminé', { rating: 9, minutes: 300, progress: 'finished' });
+  mk('Noté sans temps', { rating: 6 });
+  mk('Joué sans note', { minutes: 50 });
+  const state = () => Object.fromEntries(libraryOf(db, 1).map((e) => [e.game.name, e.progress]));
+  progressFromPlaytime(db);
+  assert.equal(state()['Noté et joué'], null, 'la reprise a déjà eu lieu à l’ouverture de la base : elle ne rejoue pas');
+  db.prepare("DELETE FROM meta WHERE key = 'progress_from_playtime'").run();
+  progressFromPlaytime(db);
+  assert.deepEqual(state(), { 'Déjà terminé': 'finished', 'Joué sans note': null, 'Noté et joué': 'playing', 'Noté sans temps': null });
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM activity').get() as { n: number }).n, 0);
+  db.prepare("UPDATE entries SET progress = NULL WHERE progress = 'playing'").run();
+  progressFromPlaytime(db);
+  assert.equal(state()['Noté et joué'], null);
 });

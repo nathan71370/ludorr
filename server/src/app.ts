@@ -10,6 +10,7 @@ import { registerGames } from './games.ts';
 import { registerLibrary } from './library.ts';
 import { registerPick } from './pick.ts';
 import { registerLists } from './lists.ts';
+import { registerNotifications } from './notifications.ts';
 import { registerRecap } from './recap.ts';
 import { registerSocial } from './social.ts';
 import { registerStats } from './stats.ts';
@@ -172,4 +173,4 @@ export function createApp(opts: AppOptions): Hono {
 }
 
 /** Modules de routes, ajoutés au fil des fonctions. */
-const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists];
+const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications];

@@ -148,6 +148,9 @@ export type Activity = { id: number; userId: number; pseudo: string; kind: Activ
 /** Un de mes jeux jamais joués, que d'autres membres ont bien noté. */
 export type Suggestion = { entry: Entry; fans: (Who & { rating: number })[] };
 
+/** Ce que l'app annonce à un membre. « recap » : le bilan de l'année `value` est prêt. */
+export type Notice = { id: number; kind: 'recap'; value: string; createdAt: number; read: boolean };
+
 /** Ce qu'un membre a fait d'une année. Les heures par année ne sont pas connues : les plateformes ne donnent qu'un total. */
 export type Recap = {
   year: number;

@@ -10,6 +10,7 @@ import { cleanTitle, EpicAuthError, EpicUnavailableError, normalizeTitle, parseE
 import { gameById, upsertGame } from './games.ts';
 import { IgdbUnavailableError } from './igdb.ts';
 import { addOwnership, ensureEntry, entryFor } from './library.ts';
+import { autoProgress } from './autoprogress.ts';
 import { SteamNotFoundError, SteamProfilePrivateError, SteamUnavailableError } from './steam.ts';
 import { PROVIDERS, type EpicSession, type IgdbGame, type LinkInfo, type Pending, type PlatformId, type Provider, type SteamGame, type SyncJob } from './types.ts';
 
@@ -320,7 +321,7 @@ export function createSync(ctx: Ctx): SyncApi {
       const job: SyncJob = { id: nextId++, provider, state: 'running', total: 0, done: 0, added: 0, updated: 0, pending: 0, error: null };
       jobs.set(key, job);
       // Laisse la requête répondre avant de travailler.
-      void Promise.resolve().then(() => runner(job, link, userId)).then(() => { mergeGuessedDuplicates(ctx.db, userId); }).then(
+      void Promise.resolve().then(() => runner(job, link, userId)).then(() => { mergeGuessedDuplicates(ctx.db, userId); autoProgress(ctx.db, userId, ctx.now()); }).then(
         () => {
           job.state = 'done';
           ctx.db.prepare('UPDATE links SET last_sync_at = ?, last_error = NULL WHERE user_id = ? AND provider = ?').run(ctx.now(), userId, provider);
