@@ -34,8 +34,9 @@ export type Ownership = {
 };
 
 /** Où le membre en est d'un jeu. « backlog » = à faire, pas encore commencé. */
-export type Progress = 'playing' | 'finished' | 'dropped' | 'backlog';
-export const PROGRESS: Progress[] = ['playing', 'finished', 'dropped', 'backlog'];
+/** « retired » = rangé : un jeu sans fin (multijoueur, bac à sable) auquel on a joué et auquel on ne joue plus. */
+export type Progress = 'playing' | 'finished' | 'retired' | 'dropped' | 'backlog';
+export const PROGRESS: Progress[] = ['playing', 'finished', 'retired', 'dropped', 'backlog'];
 
 export type Entry = {
   id: number;
@@ -149,7 +150,32 @@ export type Activity = { id: number; userId: number; pseudo: string; kind: Activ
 export type Suggestion = { entry: Entry; fans: (Who & { rating: number })[] };
 
 /** Ce que l'app annonce à un membre. « recap » : le bilan de l'année `value` est prêt. */
-export type Notice = { id: number; kind: 'recap'; value: string; createdAt: number; read: boolean };
+export type Notice = {
+  id: number;
+  /** « vote » : un vote auquel je suis convié (`value` = son numéro) ; « vote_result » : il est clos */
+  kind: 'recap' | 'vote' | 'vote_result';
+  value: string;
+  /** qui a lancé le vote, quel jeu a gagné */
+  data: { by?: string; game?: string };
+  createdAt: number;
+  read: boolean;
+};
+
+export type VoteOption = { game: Game; voters: Who[]; mine: boolean };
+/** Un vote entre membres pour choisir à quoi jouer. On approuve autant de jeux qu'on veut. */
+export type Vote = {
+  id: number;
+  by: Who;
+  /** c'est moi qui l'ai lancé */
+  mine: boolean;
+  open: boolean;
+  createdAt: number;
+  members: (Who & { voted: boolean })[];
+  options: VoteOption[];
+  winner: Game | null;
+  /** pour celui qui l'a lancé, tant qu'il est ouvert : les autres jeux que tout le monde a */
+  canAdd: Game[];
+};
 
 /** Ce qu'un membre a fait d'une année. Les heures par année ne sont pas connues : les plateformes ne donnent qu'un total. */
 export type Recap = {

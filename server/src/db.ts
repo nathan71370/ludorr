@@ -146,10 +146,46 @@ export function openDb(path: string): DatabaseSync {
       read_at INTEGER,
       UNIQUE (user_id, kind, value)
     );
+    -- Appareils qui reçoivent les alertes d'un membre.
+    CREATE TABLE IF NOT EXISTS push_subs (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      lang TEXT NOT NULL DEFAULT 'fr',
+      created_at INTEGER NOT NULL
+    );
+    -- Votes pour choisir à quoi jouer.
+    CREATE TABLE IF NOT EXISTS votes (
+      id INTEGER PRIMARY KEY,
+      created_by INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      closed_at INTEGER,
+      winner_game_id INTEGER REFERENCES games(id)
+    );
+    CREATE TABLE IF NOT EXISTS vote_members (
+      vote_id INTEGER NOT NULL REFERENCES votes(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL,
+      voted_at INTEGER,
+      PRIMARY KEY (vote_id, user_id)
+    );
+    CREATE TABLE IF NOT EXISTS vote_options (
+      vote_id INTEGER NOT NULL REFERENCES votes(id) ON DELETE CASCADE,
+      game_id INTEGER NOT NULL REFERENCES games(id),
+      PRIMARY KEY (vote_id, game_id)
+    );
+    CREATE TABLE IF NOT EXISTS vote_ballots (
+      vote_id INTEGER NOT NULL REFERENCES votes(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL,
+      game_id INTEGER NOT NULL,
+      PRIMARY KEY (vote_id, user_id, game_id)
+    );
     -- Reprises de données faites une seule fois.
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
   `);
   // Le dernier lancement du jeu dont l'avancement automatique a déjà tenu compte.
+  if (!has('notifications', 'data')) db.exec('ALTER TABLE notifications ADD COLUMN data TEXT');
   if (!has('entries', 'auto_played_at')) db.exec('ALTER TABLE entries ADD COLUMN auto_played_at INTEGER');
   progressFromPlaytime(db);
   return db;

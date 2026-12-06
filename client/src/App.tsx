@@ -10,6 +10,7 @@ import { CommonGames } from './screens/Common.tsx';
 import { GameSheet } from './screens/GameSheet.tsx';
 import { LibraryView } from './screens/Library.tsx';
 import { ListCards, ListPage } from './screens/Lists.tsx';
+import { VotePage } from './screens/Vote.tsx';
 import { Members } from './screens/Members.tsx';
 import { Pending } from './screens/Pending.tsx';
 import { Pick } from './screens/Pick.tsx';
@@ -41,7 +42,7 @@ const M = msgs(
     empty: 'Ta bibliothèque est vide.', emptyHint: 'Ajoute un premier jeu, ou relie ton compte Steam dans les réglages.',
     down: 'Ludorr ne répond pas.', retry: 'Réessayer', loading: 'Chargement de ta bibliothèque', nav: 'Navigation principale',
     settingsOf: (pseudo: string) => `Réglages de ${pseudo}`, waiting: (n: number) => `${n} à noter`, back: 'Retour à la bibliothèque',
-    allMembers: 'Tous les membres', ourCommon: 'Nos jeux en commun', wishes: 'Envies', lists: 'Listes', myLists: 'Mes listes', recap: 'Bilan de l’année', recapOf: (year: number) => `Bilan ${year}`, backToStats: 'Retour aux stats',
+    allMembers: 'Tous les membres', ourCommon: 'Nos jeux en commun', wishes: 'Envies', lists: 'Listes', myLists: 'Mes listes', recap: 'Bilan de l’année', vote: 'Vote', recapOf: (year: number) => `Bilan ${year}`, backToStats: 'Retour aux stats',
   },
   {
     library: 'Library', pick: 'What are we playing?', pickShort: 'Play what?', stats: 'Stats', members: 'Members', add: 'Add a game', addShort: 'Add',
@@ -49,7 +50,7 @@ const M = msgs(
     empty: 'Your library is empty.', emptyHint: 'Add a first game, or link your Steam account in the settings.',
     down: 'Ludorr is not responding.', retry: 'Try again', loading: 'Loading your library', nav: 'Main navigation',
     settingsOf: (pseudo) => `${pseudo}’s settings`, waiting: (n) => `${n} to rate`, back: 'Back to the library',
-    allMembers: 'All members', ourCommon: 'Our games in common', wishes: 'Wishlist', lists: 'Lists', myLists: 'My lists', recap: 'Year in review', recapOf: (year) => `${year} in review`, backToStats: 'Back to the stats',
+    allMembers: 'All members', ourCommon: 'Our games in common', wishes: 'Wishlist', lists: 'Lists', myLists: 'My lists', recap: 'Year in review', vote: 'Vote', recapOf: (year) => `${year} in review`, backToStats: 'Back to the stats',
   },
 );
 type T = typeof M.fr;
@@ -59,11 +60,11 @@ const tabs = (t: T): Tab[] => [
   { key: 'library', label: t.library, href: '#/', routes: ['library', 'game', 'toRate', 'pending', 'wishes', 'lists', 'list'] },
   { key: 'pick', label: t.pick, short: t.pickShort, href: '#/pioche', routes: ['pick'] },
   { key: 'stats', label: t.stats, href: '#/stats', routes: ['stats', 'recap'] },
-  { key: 'members', label: t.members, href: '#/membres', routes: ['members', 'member', 'common'] },
+  { key: 'members', label: t.members, href: '#/membres', routes: ['members', 'member', 'common', 'vote'] },
   { key: 'add', label: t.add, short: t.addShort, href: '#/ajouter', routes: ['add'] },
 ];
 
-const titles = (t: T): Partial<Record<Route['name'], string>> => ({ library: t.myLibrary, game: t.myLibrary, toRate: t.toRate, wishes: t.wishes, lists: t.myLists, list: t.lists, recap: t.recap, pick: t.pick, stats: t.myStats, add: t.add, settings: t.settings, pending: t.pending, members: t.members, member: t.members, common: t.common });
+const titles = (t: T): Partial<Record<Route['name'], string>> => ({ library: t.myLibrary, game: t.myLibrary, toRate: t.toRate, wishes: t.wishes, lists: t.myLists, list: t.lists, recap: t.recap, vote: t.vote, pick: t.pick, stats: t.myStats, add: t.add, settings: t.settings, pending: t.pending, members: t.members, member: t.members, common: t.common });
 
 function Screen({ route }: { route: Route }) {
   const { library, filters, sort, setFilters, setSort } = useLibrary((s) => s);
@@ -77,6 +78,7 @@ function Screen({ route }: { route: Route }) {
     case 'wishes': return <Wishes />;
     case 'lists': return <ListCards />;
     case 'list': return <ListPage id={route.id} />;
+    case 'vote': return <VotePage id={route.id} />;
     case 'recap': return <Recap year={route.year} />;
     case 'members': return <Members />;
     case 'common': return <CommonGames ids={route.ids} gameEntry={route.game} />;
@@ -145,7 +147,7 @@ export function App() {
             {route.name === 'stats' && <a className="pill" href="#/bilan">{t.recapOf(new Date().getFullYear())}</a>}
             {route.name === 'recap' && <a className="pill" href="#/stats">{t.backToStats}</a>}
             {route.name === 'members' && <a className="pill" href="#/commun">{t.common}</a>}
-            {(route.name === 'member' || route.name === 'common') && <a className="pill" href="#/membres">{t.allMembers}</a>}
+            {(route.name === 'member' || route.name === 'common' || route.name === 'vote') && <a className="pill" href="#/membres">{t.allMembers}</a>}
             {route.name === 'member' && <a className="pill" href={`#/commun/${route.id}`}>{t.ourCommon}</a>}
             <div className="top-tools"><Notices /><ThemeToggle /></div>
           </header>

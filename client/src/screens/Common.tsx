@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api.ts';
+import { api, ApiError } from '../api.ts';
 import { commonGames, isMultiplayer } from '../common.ts';
 import { Cover } from '../components/Cover.tsx';
 import { PlatformStack } from '../components/PlatformBadge.tsx';
@@ -24,6 +24,7 @@ const M = msgs(
     order: ', du mieux noté par le groupe au moins bien noté', multi: 'Jouables à plusieurs',
     groupAverage: (rating: string) => `Moyenne du groupe : ${rating} sur 10`,
     notRated: (pseudo: string) => `${pseudo} ne l’a pas noté`, ratedBy: (pseudo: string, rating: string) => `${pseudo} : ${rating} sur 10`,
+    startVote: 'Lancer un vote', voteFailed: 'Le vote n’a pas pu être lancé.',
     noMulti: 'Aucun de ces jeux ne se joue à plusieurs.', seeAll: 'Voir tous les jeux en commun',
   },
   {
@@ -38,6 +39,7 @@ const M = msgs(
     order: ', from the group’s highest-rated to its lowest-rated', multi: 'Playable together',
     groupAverage: (rating) => `Group average: ${rating} out of 10`,
     notRated: (pseudo) => `${pseudo} hasn’t rated it`, ratedBy: (pseudo, rating) => `${pseudo}: ${rating} out of 10`,
+    startVote: 'Start a vote', voteFailed: 'The vote couldn’t be started.',
     noMulti: 'None of these games can be played together.', seeAll: 'See all games in common',
   },
 );
@@ -55,6 +57,7 @@ export function CommonGames({ ids, gameEntry }: { ids: number[]; gameEntry?: num
   const mine = useLibrary((s) => s.library);
   const [libraries, setLibraries] = useState<Record<number, Entry[] | 'error'>>({});
   const [multi, setMulti] = useState(false);
+  const [voteError, setVoteError] = useState<string | null>(null);
 
   const key = ids.join(',');
   useEffect(() => {
@@ -80,6 +83,17 @@ export function CommonGames({ ids, gameEntry }: { ids: number[]; gameEntry?: num
   if (!members) return <p className="muted" aria-busy="true">{t.loadingMembers}</p>;
   if (!others.length) return <div className="empty"><p>{t.alone}</p><p className="muted">{t.aloneHint}</p></div>;
 
+  // Un vote déjà en cours : on y retourne au lieu d'en ouvrir un second.
+  const startVote = () => {
+    setVoteError(null);
+    api.startVote(chosen.map((m) => m.userId)).then((v) => go(`#/vote/${v.id}`)).catch(async (err) => {
+      if (err instanceof ApiError && err.code === 'vote_en_cours') {
+        const mineOpen = (await api.votes().catch(() => [])).find((v) => v.mine && v.open);
+        if (mineOpen) return go(`#/vote/${mineOpen.id}`);
+      }
+      setVoteError(err instanceof ApiError ? err.message : t.voteFailed);
+    });
+  };
   const base = (list: number[]) => `#/commun${list.length ? `/${list.join(',')}` : ''}`;
   const toggle = (id: number) => go(base(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const here = base(chosen.map((m) => m.userId));
@@ -113,6 +127,8 @@ export function CommonGames({ ids, gameEntry }: { ids: number[]; gameEntry?: num
           <div className="common-bar">
             <p><strong>{t.games(shown.length)}</strong> {t.inCommonWith(withNames)}<span className="muted">{t.order}</span></p>
             <button type="button" className="chip" aria-pressed={multi} onClick={() => setMulti((v) => !v)}>{t.multi}</button>
+            {all.length >= 2 && <button type="button" className="btn" onClick={startVote}>{t.startVote}</button>}
+            {voteError && <p className="note" role="alert">{voteError}</p>}
           </div>
           {shown.length ? (
             <ul className="common-grid">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.ts';
 import { ActivityFeed } from './Activity.tsx';
+import { VoteBanners } from './Vote.tsx';
 import { msgs, tr } from '../i18n.ts';
 import { formatRating } from '../labels.ts';
 import { useMe } from '../state.ts';
@@ -43,6 +44,7 @@ export function Members() {
   if (!others.length) return <div className="empty"><p>{t.alone}</p><p className="muted">{t.aloneHint}</p></div>;
   return (
     <>
+    <VoteBanners />
     <ul className="members">
       {others.map((m) => (
         <li key={m.userId}>

@@ -11,12 +11,12 @@ const M = msgs(
   {
     title: 'Dernières nouvelles',
     added: 'a ajouté {g}', rated: 'a mis {v} à {g}', reviewed: 'a écrit un avis sur {g}', wished: 'veut {g}',
-    playing: 'a commencé {g}', finished: 'a terminé {g}', dropped: 'a abandonné {g}', backlog: 'a mis {g} dans ses jeux à faire',
+    playing: 'a commencé {g}', finished: 'a terminé {g}', retired: 'a rangé {g}', dropped: 'a abandonné {g}', backlog: 'a mis {g} dans ses jeux à faire',
   },
   {
     title: 'Latest news',
     added: 'added {g}', rated: 'rated {g} {v}/10', reviewed: 'reviewed {g}', wished: 'wants {g}',
-    playing: 'started {g}', finished: 'finished {g}', dropped: 'dropped {g}', backlog: 'put {g} on their to-play list',
+    playing: 'started {g}', finished: 'finished {g}', retired: 'retired {g}', dropped: 'dropped {g}', backlog: 'put {g} on their to-play list',
   },
 );
 

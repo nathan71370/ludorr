@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Hono } from 'hono';
-import { createApp, type AppOptions } from './app.ts';
+import { createApp, ctxOf, type AppOptions, type Ctx } from './app.ts';
 import type { AuthState } from './auth.ts';
 import { openDb } from './db.ts';
 import type { Member } from './members.ts';
@@ -11,6 +11,7 @@ export const DAY = 86_400_000;
 export type Res = { status: number; body: any; headers: Headers };
 export type Rig = {
   app: Hono;
+  ctx: Ctx;
   db: DatabaseSync;
   /** change d'utilisateur connecté */
   as(userId: number, pseudo?: string): void;
@@ -57,6 +58,7 @@ export function rig(overrides: Partial<AppOptions> = {}): Rig {
   };
   return {
     app,
+    ctx: ctxOf(app),
     db,
     as(userId, pseudo = `user${userId}`) { viewer = { userId, pseudo, isAdmin: false }; },
     setAuth(state) { forced = state; },

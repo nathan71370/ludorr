@@ -14,10 +14,12 @@
   "dependencies": {
     "@hono/node-server": "^2.1.5",
     "hono": "^4.13.14",
-    "limperiam-auth-client": "github:nathan71370/limperiam-auth-client"
+    "limperiam-auth-client": "github:nathan71370/limperiam-auth-client",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",
+    "@types/web-push": "^3.6.4",
     "typescript": "^5.9.3"
   }
 }

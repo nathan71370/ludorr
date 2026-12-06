@@ -8,10 +8,12 @@ const M = msgs(
   {
     open: 'Notifications', unread: (n: number) => `Notifications, ${n} ${n > 1 ? 'nouvelles' : 'nouvelle'}`, empty: 'Rien de neuf pour l’instant.',
     recap: (year: string) => `Ton bilan ${year} est prêt`, recapHint: 'Tes jeux de l’année, tes meilleures notes, le préféré du groupe.',
+    vote: (by: string) => `${by} lance un vote`, voteHint: 'Choisis à quoi on joue.', result: (game: string) => `On joue à ${game}`, resultHint: 'Le vote est clos.',
   },
   {
     open: 'Notifications', unread: (n) => `Notifications, ${n} new`, empty: 'Nothing new for now.',
     recap: (year) => `Your ${year} year in review is ready`, recapHint: 'Your games of the year, your best scores, the group’s favourite.',
+    vote: (by) => `${by} started a vote`, voteHint: 'Pick what we play.', result: (game) => `We’re playing ${game}`, resultHint: 'The vote is closed.',
   },
 );
 
@@ -59,9 +61,9 @@ export function Notices() {
           <ul>
             {items.map((n) => (
               <li key={n.id} data-new={!n.read || undefined}>
-                <a href={`#/bilan/${n.value}`} onClick={close}>
-                  <b>{t.recap(n.value)}</b>
-                  <span className="muted">{t.recapHint}</span>
+                <a href={n.kind === 'recap' ? `#/bilan/${n.value}` : `#/vote/${n.value}`} onClick={close}>
+                  <b>{n.kind === 'recap' ? t.recap(n.value) : n.kind === 'vote' ? t.vote(n.data.by ?? '?') : t.result(n.data.game ?? '?')}</b>
+                  <span className="muted">{n.kind === 'recap' ? t.recapHint : n.kind === 'vote' ? t.voteHint : t.resultHint}</span>
                   <span className="muted notices-when">{ago(n.createdAt, Date.now())}</span>
                 </a>
               </li>

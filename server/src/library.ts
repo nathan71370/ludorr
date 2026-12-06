@@ -146,8 +146,8 @@ export function registerLibrary(app: Hono, ctx: Ctx): void {
     }
     if ('progress' in b) {
       if (b.progress !== null && !PROGRESS.includes(b.progress as Progress)) return fail(c, 400, 'avancement_invalide');
-      db.prepare("UPDATE entries SET progress = ?, played = CASE WHEN ? IN ('playing', 'finished', 'dropped') THEN 1 ELSE played END WHERE id = ?").run(b.progress as string | null, b.progress as string | null, e.id);
-      if (b.progress === null) forgetActivity(db, me, e.game.id, 'progress'); else logActivity(db, me, e.game.id, 'progress', b.progress as string, t);
+      db.prepare("UPDATE entries SET progress = ?, played = CASE WHEN ? IN ('playing', 'finished', 'retired', 'dropped') THEN 1 ELSE played END WHERE id = ?").run(b.progress as string | null, b.progress as string | null, e.id);
+      if (b.progress === null || b.progress === 'retired') forgetActivity(db, me, e.game.id, 'progress'); else logActivity(db, me, e.game.id, 'progress', b.progress as string, t);
     }
     db.prepare('UPDATE entries SET updated_at = ? WHERE id = ?').run(t, e.id);
     return c.json(entryFor(db, viewerOf(c).userId, e.id));

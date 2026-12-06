@@ -3,7 +3,7 @@ import { parseIds } from './common.ts';
 
 export type Route =
   | { name: 'library' } | { name: 'game'; id: number } | { name: 'add' } | { name: 'toRate' } | { name: 'pick' } | { name: 'stats' }
-  | { name: 'members' } | { name: 'member'; id: number; game?: number } | { name: 'settings' } | { name: 'pending' } | { name: 'wishes' } | { name: 'recap'; year?: number } | { name: 'lists' } | { name: 'list'; id: number }
+  | { name: 'members' } | { name: 'member'; id: number; game?: number } | { name: 'settings' } | { name: 'pending' } | { name: 'wishes' } | { name: 'recap'; year?: number } | { name: 'lists' } | { name: 'list'; id: number } | { name: 'vote'; id: number }
   /** les jeux que j'ai en commun avec ces membres */
   | { name: 'common'; ids: number[]; game?: number };
 
@@ -23,6 +23,7 @@ export function parse(hash: string): Route {
     case 'a-verifier': return { name: 'pending' };
     case 'listes': return { name: 'lists' };
     case 'liste': return Number.isInteger(n) ? { name: 'list', id: n } : { name: 'lists' };
+    case 'vote': return Number.isInteger(n) ? { name: 'vote', id: n } : { name: 'members' };
     case 'envies': return { name: 'wishes' };
     case 'bilan': return { name: 'recap', year: b && Number.isInteger(n) ? n : undefined };
     default: return { name: 'library' };

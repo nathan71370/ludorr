@@ -227,3 +227,14 @@ test('une boutique en ligne n\'a pas de version physique : la case est ignorée'
   const again = await r.put(`/api/entries/${res.body.id}/ownerships/steam`, { physical: true });
   assert.equal(again.body.ownerships.find((o: any) => o.platform === 'steam').physical, false);
 });
+
+test('« rangé » : un jeu sans fin auquel on ne joue plus ; il compte comme joué et ne fait pas de bruit dans le fil', async () => {
+  const r = rig();
+  const gameId = game(r, 'Call of Duty');
+  const id = await add(r, gameId);
+  const res = await r.patch(`/api/entries/${id}`, { progress: 'retired' });
+  assert.equal(res.status, 200);
+  assert.deepEqual([res.body.progress, res.body.played], ['retired', true]);
+  r.as(2, 'Bob');
+  assert.deepEqual((await r.get('/api/activity')).body.filter((a: any) => a.kind === 'progress'), []);
+});

@@ -5,7 +5,7 @@ const M = msgs(
   { network: 'Connexion impossible. Vérifie ton réseau.', error: (status: number) => `Erreur ${status}` },
   { network: 'Could not connect. Check your network.', error: (status) => `Error ${status}` },
 );
-import type { Activity, Entry, GameList, IgdbGame, LinkInfo, ListSummary, Me, MemberSummary, Notice, Opinion, Pending, PickFilters, PickResult, PlatformId, Progress, Provider, Recap, Stats, Suggestion, SyncJob, Vocabulary, Wish } from './types.ts';
+import type { Activity, Entry, GameList, IgdbGame, LinkInfo, ListSummary, Me, MemberSummary, Notice, Opinion, Pending, PickFilters, PickResult, PlatformId, Progress, Provider, Recap, Stats, Suggestion, SyncJob, Vocabulary, Vote, Wish } from './types.ts';
 
 export class ApiError extends Error {
   status: number;
@@ -86,6 +86,16 @@ export const api = {
   deleteList: (id: number) => call<{ ok: true }>('DELETE', `/api/lists/${id}`),
   addToList: (id: number, gameId: number) => call<GameList>('PUT', `/api/lists/${id}/games/${gameId}`, {}),
   removeFromList: (id: number, gameId: number) => call<GameList>('DELETE', `/api/lists/${id}/games/${gameId}`),
+  votes: () => call<Vote[]>('GET', '/api/votes'),
+  vote: (id: number) => call<Vote>('GET', `/api/votes/${id}`),
+  startVote: (members: number[]) => call<Vote>('POST', '/api/votes', { members }),
+  voteBallot: (id: number, games: number[]) => call<Vote>('PUT', `/api/votes/${id}/ballot`, { games }),
+  voteOption: (id: number, gameId: number, on: boolean) => call<Vote>(on ? 'PUT' : 'DELETE', `/api/votes/${id}/options/${gameId}`),
+  voteClose: (id: number) => call<Vote>('POST', `/api/votes/${id}/close`),
+  voteCancel: (id: number) => call<{ ok: true }>('DELETE', `/api/votes/${id}`),
+  pushKey: () => call<{ publicKey: string }>('GET', '/api/push/key'),
+  pushSubscribe: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) => call<{ ok: true }>('POST', '/api/push/subscribe', sub),
+  pushUnsubscribe: (endpoint: string) => call<{ ok: true }>('POST', '/api/push/unsubscribe', { endpoint }),
   notices: () => call<Notice[]>('GET', '/api/notifications'),
   readNotices: () => call<{ ok: true }>('POST', '/api/notifications/read'),
   recap: (year?: number) => call<Recap>('GET', `/api/recap${year ? `?year=${year}` : ''}`),

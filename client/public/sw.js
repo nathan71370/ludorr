@@ -50,3 +50,35 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+// ---- alertes ----
+// Le serveur envoie { title, body, url }. Une alerte doit toujours s'afficher, même si le message est illisible.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { /* message illisible */ }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Ludorr', {
+      body: data.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: data.url || 'ludorr',
+      data: { url: data.url || '/' },
+    }),
+  );
+});
+
+// Toucher l'alerte ouvre la bonne page, dans l'app déjà ouverte s'il y en a une.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const raw = (event.notification.data && event.notification.data.url) || '/';
+  // Seulement une page de l'app : jamais une adresse venue d'ailleurs.
+  const target = new URL(raw, self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (open) return open.navigate(target.href).then((c) => (c || open).focus());
+      return self.clients.openWindow(target.href);
+    }),
+  );
+});

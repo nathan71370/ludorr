@@ -35,8 +35,8 @@ export const ALL_GENRES = Object.keys(GENRES);
 export const ALL_MODES = Object.keys(MODES);
 export const genreLabel = (g: string) => (fr() ? GENRES[g] : GENRES_EN[g]) ?? g;
 export const modeLabel = (m: string) => (fr() ? MODES[m] : MODES_EN[m]) ?? m;
-const PROGRESS_FR: Record<Progress, string> = { playing: 'En cours', finished: 'Terminé', dropped: 'Abandonné', backlog: 'À faire' };
-const PROGRESS_EN: Record<Progress, string> = { playing: 'Playing', finished: 'Finished', dropped: 'Dropped', backlog: 'To play' };
+const PROGRESS_FR: Record<Progress, string> = { playing: 'En cours', finished: 'Terminé', retired: 'Rangé', dropped: 'Abandonné', backlog: 'À faire' };
+const PROGRESS_EN: Record<Progress, string> = { playing: 'Playing', finished: 'Finished', retired: 'Retired', dropped: 'Dropped', backlog: 'To play' };
 /** Où on en est d'un jeu, dans la langue courante. */
 export const progressLabel = (p: Progress) => (fr() ? PROGRESS_FR : PROGRESS_EN)[p];
 export const themeLabel = (t: string) => (fr() ? THEMES[t] : THEMES_EN[t]) ?? t;

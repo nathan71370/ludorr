@@ -2,12 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api.ts';
 import { LangSwitch } from '../components/LangSwitch.tsx';
 import { locale, msgs, tr } from '../i18n.ts';
+import { disablePush, enablePush, pushState, type PushState } from '../push.ts';
 import { libraryStore, useMe } from '../state.ts';
 import { LocalAccount } from './LocalAccount.tsx';
 import type { LinkInfo, Provider, SyncJob } from '../types.ts';
 
 const M = msgs(
   {
+    alerts: 'Alertes sur cet appareil', alertsHint: 'Un vote lancé par un pote, ton bilan de l’année : l’alerte arrive même quand Ludorr est fermé.',
+    alertsOn: 'Activer les alertes', alertsOff: 'Désactiver les alertes', alertsActive: 'Les alertes sont activées sur cet appareil.',
+    alertsDenied: 'Les alertes sont bloquées pour Ludorr dans les réglages de cet appareil ou du navigateur. Autorise-les là-bas, puis reviens ici.',
+    alertsUnsupported: 'Cet appareil ne les propose pas ici. Sur iPhone et iPad, ajoute d’abord Ludorr à l’écran d’accueil (bouton Partager de Safari), puis ouvre-le depuis son icône.',
+    alertsFailed: 'L’activation n’a pas marché. Réessaie.',
     language: 'Langue', never: 'jamais', loading: 'Chargement', logout: 'Se déconnecter',
     syncFailed: 'La synchronisation n’a pas pu démarrer.',
     linkFailed: 'La liaison a échoué. Réessaie.',
@@ -56,6 +62,11 @@ const M = msgs(
     questLabel: 'Jeton Meta',
   },
   {
+    alerts: 'Alerts on this device', alertsHint: 'A vote started by a friend, your year in review: the alert arrives even when Ludorr is closed.',
+    alertsOn: 'Turn alerts on', alertsOff: 'Turn alerts off', alertsActive: 'Alerts are on for this device.',
+    alertsDenied: 'Alerts are blocked for Ludorr in this device’s or browser’s settings. Allow them there, then come back.',
+    alertsUnsupported: 'This device doesn’t offer them here. On iPhone and iPad, first add Ludorr to the home screen (Safari’s Share button), then open it from its icon.',
+    alertsFailed: 'Turning alerts on didn’t work. Try again.',
     language: 'Language', never: 'never', loading: 'Loading', logout: 'Sign out',
     syncFailed: 'The sync could not start.',
     linkFailed: 'Linking failed. Try again.',
@@ -201,6 +212,8 @@ export function Settings() {
         <LangSwitch />
       </section>
 
+      <PushSetting />
+
       {pending > 0 && <a className="note note-link" href="#/a-verifier">{t.pendingNote(pending)}</a>}
 
       <Account provider="steam" link={of('steam')} available={me.features.steam} onChange={refresh} linked={linked}>
@@ -280,5 +293,31 @@ export function Settings() {
       {me.authMode === 'local' && <LocalAccount />}
       {me.logoutHref && <form method="post" action={me.logoutHref}><button className="btn btn-quiet">{t.logout}</button></form>}
     </div>
+  );
+}
+
+/** Alertes du téléphone ou de l'ordinateur : un réglage par appareil. */
+function PushSetting() {
+  const t = tr(M);
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { pushState().then(setState).catch(() => setState('unsupported')); }, []);
+  const run = (action: () => Promise<PushState>) => {
+    setBusy(true);
+    setFailed(false);
+    action().then(setState).catch(() => setFailed(true)).finally(() => setBusy(false));
+  };
+  return (
+    <section className="block account">
+      <h3>{t.alerts}</h3>
+      <p className="muted">{t.alertsHint}</p>
+      {state === 'unsupported' && <p className="note">{t.alertsUnsupported}</p>}
+      {state === 'denied' && <p className="note">{t.alertsDenied}</p>}
+      {state === 'on' && <p role="status">{t.alertsActive}</p>}
+      {state === 'off' && <button type="button" className="btn" disabled={busy} onClick={() => run(enablePush)}>{t.alertsOn}</button>}
+      {state === 'on' && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run(disablePush)}>{t.alertsOff}</button>}
+      {failed && <p className="note" role="alert">{t.alertsFailed}</p>}
+    </section>
   );
 }

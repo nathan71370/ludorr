@@ -110,6 +110,7 @@ export const keywordInterpreter: Interpreter = {
     if (out.played !== 'never') {
       if (/\b(commence|en cours|pas (fini|termine)|in progress|in the middle of|started|unfinished|not finished)\b/.test(s)) out.progress = 'playing';
       else if (/\b(a faire|backlog|pile de jeux|to[- ]do|to play)\b/.test(s)) out.progress = 'backlog';
+      else if (/\b(range|ranges|retired|shelved)\b/.test(s)) out.progress = 'retired';
       else if (/\b(abandonne|lache|laisse tomber|dropped|gave up|abandoned)\b/.test(s)) out.progress = 'dropped';
       else if (/\b(deja (fini|termine)|que j'ai (fini|termine)|already (finished|beaten|completed)|i('ve| have) (finished|beaten|completed))\b/.test(s)) out.progress = 'finished';
     }
@@ -143,7 +144,7 @@ Clés possibles :
 - "themes" : liste parmi ${JSON.stringify(vocab.themes)}
 - "modes" : liste parmi ${JSON.stringify(ALL_MODES)} ("Multiplayer" pour multijoueur, "Co-operative" pour coop, "Split screen" pour écran partagé, "Single player" pour solo)
 - "platforms" : liste parmi ${JSON.stringify(vocab.platforms)}
-- "progress" : "playing" pour un jeu commencé et pas fini, "backlog" pour un jeu de sa liste « à faire », "dropped" pour un jeu abandonné, "finished" pour un jeu terminé
+- "progress" : "playing" pour un jeu commencé et pas fini, "backlog" pour un jeu de sa liste « à faire », "dropped" pour un jeu abandonné, "retired" pour un jeu rangé (sans fin, auquel on ne joue plus), "finished" pour un jeu terminé
 - "played" : "never" si le joueur veut un jeu auquel il n'a jamais joué, "played" s'il veut un jeu déjà joué
 - "rated" : true ou false, selon qu'il veut un jeu qu'il a déjà noté ou non
 - "minRating" : note minimale sur 10 (« que j'ai adoré » = 8)

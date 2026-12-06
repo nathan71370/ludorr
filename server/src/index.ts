@@ -1,7 +1,9 @@
 import { serve } from '@hono/node-server';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApp, type AuthMode } from './app.ts';
+import { createApp, ctxOf, type AuthMode } from './app.ts';
+import { announceRecaps } from './notifications.ts';
+import { webPushSender } from './push.ts';
 import { publicLogoutUrl, ssoResolver } from './auth.ts';
 import { openDb } from './db.ts';
 import { mergeGuessedDuplicates } from './sync.ts';
@@ -63,6 +65,7 @@ const app = createApp({
   // Sans SECRET_KEY, pas de quoi chiffrer les jetons : Epic et les comptes de console restent éteints.
   epic: createEpic(),
   secretKey: env('SECRET_KEY'),
+  push: webPushSender,
   steam: env('STEAM_API_KEY') ? createSteam({ apiKey: env('STEAM_API_KEY')! }) : undefined,
   staticDir,
   authMode,
@@ -72,6 +75,11 @@ const app = createApp({
   publicOrigin: process.env.PUBLIC_ORIGIN,
   logoutHref: authMode !== 'sso' || devUser ? null : publicLogoutUrl(),
 });
+
+// Le bilan de l'année s'annonce tout seul début décembre, y compris à qui n'ouvre pas l'app.
+const recaps = () => { try { announceRecaps(ctxOf(app)); } catch (err) { console.error('[ludorr] annonce du bilan :', err); } };
+setTimeout(recaps, 60_000).unref();
+setInterval(recaps, 6 * 3_600_000).unref();
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
   console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${authMode === 'sso' && devUser ? `, DEV_USER=${devUser}` : ''})`);

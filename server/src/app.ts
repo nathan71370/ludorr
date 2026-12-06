@@ -11,6 +11,8 @@ import { registerLibrary } from './library.ts';
 import { registerPick } from './pick.ts';
 import { registerLists } from './lists.ts';
 import { registerNotifications } from './notifications.ts';
+import type { PushSender } from './push.ts';
+import { registerVotes } from './votes.ts';
 import { registerRecap } from './recap.ts';
 import { registerSocial } from './social.ts';
 import { registerStats } from './stats.ts';
@@ -41,10 +43,12 @@ export interface AppOptions {
   accounts?: Partial<Record<Provider, AccountSource>>;
   interpreter?: Interpreter;
   secretKey?: string;
+  /** envoi des alertes sur les téléphones ; absent : pas d'alertes, seulement la cloche */
+  push?: PushSender;
 }
 
 /** Ce que reçoivent les modules de routes. */
-export type Ctx = Required<Pick<AppOptions, 'db' | 'now' | 'random'>> & Pick<AppOptions, 'igdb' | 'steam' | 'epic' | 'accounts' | 'interpreter' | 'secretKey'> & {
+export type Ctx = Required<Pick<AppOptions, 'db' | 'now' | 'random'>> & Pick<AppOptions, 'igdb' | 'steam' | 'epic' | 'accounts' | 'interpreter' | 'secretKey' | 'push' | 'publicOrigin'> & {
   /** membres de l'app par identifiant ; `null` si le service d'identité ne répond pas */
   group(c: Context): Promise<Map<number, Member> | null>;
   /**
@@ -113,7 +117,7 @@ export function createApp(opts: AppOptions): Hono {
   };
   const ctx: Ctx = {
     db, now, random,
-    igdb: opts.igdb, steam: opts.steam, epic: opts.epic, accounts: opts.accounts, interpreter: opts.interpreter, secretKey: opts.secretKey,
+    igdb: opts.igdb, steam: opts.steam, epic: opts.epic, accounts: opts.accounts, interpreter: opts.interpreter, secretKey: opts.secretKey, push: opts.push, publicOrigin,
     group,
     async target(c) {
       const me = viewerOf(c).userId;
@@ -162,6 +166,7 @@ export function createApp(opts: AppOptions): Hono {
   });
 
   for (const register of ROUTES) register(app, ctx);
+  CTX.set(app, ctx);
 
   app.all('/api/*', (c) => c.json({ error: 'introuvable' }, 404));
   if (staticDir) {
@@ -173,4 +178,8 @@ export function createApp(opts: AppOptions): Hono {
 }
 
 /** Modules de routes, ajoutés au fil des fonctions. */
-const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications];
+const CTX = new WeakMap<Hono, Ctx>();
+/** Le contexte d'une application montée : pour les tâches de fond et les tests. */
+export const ctxOf = (app: Hono): Ctx => CTX.get(app)!;
+
+const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications, registerVotes];
