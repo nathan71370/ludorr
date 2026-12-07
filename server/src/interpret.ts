@@ -135,7 +135,7 @@ export interface LlmOptions {
   timeoutMs?: number;
 }
 
-function systemPrompt(vocab: Vocabulary, today: string): string {
+export function systemPrompt(vocab: Vocabulary, today: string): string {
   return `Tu traduis la demande d'un joueur en filtres pour piocher un jeu dans sa bibliothèque. La demande peut être en français ou en anglais. Réponds uniquement par un objet JSON, sans texte autour.
 Nous sommes le ${today}. N'invente aucune valeur : utilise exactement les valeurs listées. N'inclus que les clés que la demande justifie.
 

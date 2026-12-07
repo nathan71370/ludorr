@@ -13,6 +13,7 @@ import { createPsn } from './psn.ts';
 import { createQuest, QUEST_DOC_IDS } from './quest.ts';
 import { createXbox } from './xbox.ts';
 import { createIgdb } from './igdb.ts';
+import { createAnthropicInterpreter } from './anthropic.ts';
 import { createLlmInterpreter } from './interpret.ts';
 import { createLocalAuth, soloAuth } from './local.ts';
 import { ssoMembers } from './members.ts';
@@ -47,7 +48,11 @@ for (const { user_id } of db.prepare('SELECT DISTINCT user_id FROM entries').all
 const igdbId = env('IGDB_CLIENT_ID'), igdbSecret = env('IGDB_CLIENT_SECRET');
 const igdb = igdbId && igdbSecret ? createIgdb({ clientId: igdbId, clientSecret: igdbSecret }) : undefined;
 const llmKey = env('LLM_API_KEY');
-const interpreter = llmKey
+const anthropicKey = env('ANTHROPIC_API_KEY');
+// Une clé Anthropic passe devant le modèle « compatible OpenAI ».
+const interpreter = anthropicKey
+  ? createAnthropicInterpreter({ apiKey: anthropicKey, model: env('ANTHROPIC_MODEL') ?? 'claude-opus-5-5' })
+  : llmKey
   ? createLlmInterpreter({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' })
   : undefined;
 const local = authMode === 'local' ? createLocalAuth({ db }) : undefined;

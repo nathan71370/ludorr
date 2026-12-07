@@ -93,6 +93,9 @@ export const api = {
   voteOption: (id: number, gameId: number, on: boolean) => call<Vote>(on ? 'PUT' : 'DELETE', `/api/votes/${id}/options/${gameId}`),
   voteClose: (id: number) => call<Vote>('POST', `/api/votes/${id}/close`),
   voteCancel: (id: number) => call<{ ok: true }>('DELETE', `/api/votes/${id}`),
+  mcpToken: () => call<McpTokenState>('GET', '/api/mcp/token'),
+  createMcpToken: () => call<McpTokenState & { token: string }>('POST', '/api/mcp/token'),
+  deleteMcpToken: () => call<McpTokenState>('DELETE', '/api/mcp/token'),
   pushKey: () => call<{ publicKey: string }>('GET', '/api/push/key'),
   pushSubscribe: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) => call<{ ok: true }>('POST', '/api/push/subscribe', sub),
   pushUnsubscribe: (endpoint: string) => call<{ ok: true }>('POST', '/api/push/unsubscribe', { endpoint }),
@@ -103,3 +106,5 @@ export const api = {
   pick: (req: { sentence?: string; filters?: PickFilters; exclude?: number[] }) => call<PickResult>('POST', '/api/pick', req),
 };
 export type Api = typeof api;
+
+export type McpTokenState = { exists: boolean; createdAt: number | null; lastUsedAt: number | null };

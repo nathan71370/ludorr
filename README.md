@@ -29,6 +29,7 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 - **With friends**: everyone has an account, can browse the others' libraries and reviews read-only, and can look up the **games in common** with one or several people.
 - **Game night vote**: from the games in common, start a vote; everyone ticks the games they are up for, the results show live, and the winner comes with its launch button.
 - **Alerts on your phone**: a vote a friend started, its result, your year in review. Each person turns them on per device in the settings; the keys are created by the server itself, there is nothing to configure.
+- **MCP server**: plug an assistant such as Claude into your library, to look things up, score games or add them by talking. Each person creates their own token in the settings (see [MCP server](#mcp-server)).
 - **Latest news and recommendations**: what the others added, rated or finished, and the games you own, never played, and that they scored 8 or more.
 - **Year in review**: games added, rated and finished this year, your best ones, your genres, and the group's favourite.
 - **Open in the launcher**: on a computer, a game's page opens it in Steam, Epic Games, the Xbox app or Battle.net.
@@ -93,8 +94,21 @@ All of them are optional: without a key, the feature that needs it is switched o
 | `STEAM_API_KEY` | the Steam import; [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) | no Steam import |
 | `SECRET_KEY` | encrypting linked accounts' tokens in the database; a long random string (`openssl rand -hex 32`) | no Epic or console imports |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | the small "OpenAI-compatible" model that reads the sentence in "What are we playing?" (Groq by default, free) | keyword matching |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude reads the sentence instead, with an Anthropic API key; it takes precedence over `LLM_API_KEY`. Model: `claude-opus-5-5` by default, `claude-haiku-5-5` is far cheaper and enough for one sentence | the model above, or keyword matching |
 
 Never change `SECRET_KEY` once in service: every linked account would have to be linked again.
+
+## MCP server
+
+Ludorr has an [MCP](https://modelcontextprotocol.io) server at `/mcp`, so an assistant can read and update a library: list and filter games, read one, score and review it, set its progress, add or remove a game, set a platform's playtime, read the stats, and draw a game from a sentence.
+
+Each person creates their own token in **Settings → Assistant (MCP server)**. It is shown once, only its hash is stored, and it gives access to that person's games and nothing else: not the rest of the app, not the other members. Making a new token or deleting it cuts the old one off. The token is sent as `Authorization: Bearer <token>`; `/mcp` is the only address that works without a session, so it must be reachable by the assistant (use HTTPS).
+
+With Claude Code:
+
+```bash
+claude mcp add --transport http ludorr https://your-ludorr.example/mcp --header "Authorization: Bearer <token>"
+```
 
 ## Linking accounts
 

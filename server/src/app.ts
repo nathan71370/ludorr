@@ -13,6 +13,7 @@ import { registerLists } from './lists.ts';
 import { registerNotifications } from './notifications.ts';
 import type { PushSender } from './push.ts';
 import { registerVotes } from './votes.ts';
+import { mountMcp, registerMcpTokens } from './mcp.ts';
 import { registerRecap } from './recap.ts';
 import { registerSocial } from './social.ts';
 import { registerStats } from './stats.ts';
@@ -108,6 +109,8 @@ export function createApp(opts: AppOptions): Hono {
   } else {
     app.get('/api/auth/state', (c) => c.json({ mode: authMode }));
   }
+  // Le serveur MCP reconnaît le membre à son jeton, pas à sa session : il passe avant la garde.
+  mountMcp(app, db, now);
   app.use('*', authGuard({ resolve: auth, publicOrigin, logoutHref, pagesPublic: !!local }));
   local?.privateRoutes(app, viewerOf);
 
@@ -182,4 +185,4 @@ const CTX = new WeakMap<Hono, Ctx>();
 /** Le contexte d'une application montée : pour les tâches de fond et les tests. */
 export const ctxOf = (app: Hono): Ctx => CTX.get(app)!;
 
-const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications, registerVotes];
+const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications, registerVotes, registerMcpTokens];

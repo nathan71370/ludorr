@@ -88,6 +88,12 @@ export interface GuardOptions {
 export function authGuard({ resolve, publicOrigin, logoutHref, pagesPublic }: GuardOptions): MiddlewareHandler {
   return async (c, next) => {
     if (c.req.path === '/api/health') return next();
+    // Appel interne du serveur MCP, qui a déjà reconnu le membre par son jeton. `env` ne vient jamais d'une requête HTTP.
+    const inner = (c.env as { mcpViewer?: Viewer } | undefined)?.mcpViewer;
+    if (inner) {
+      c.set('viewer' as never, inner as never);
+      return next();
+    }
     const isApi = c.req.path.startsWith('/api/');
     if (pagesPublic && !isApi) return next();
     const state = await resolve(c);

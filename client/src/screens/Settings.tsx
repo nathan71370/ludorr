@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError } from '../api.ts';
+import { api, ApiError, type McpTokenState } from '../api.ts';
 import { LangSwitch } from '../components/LangSwitch.tsx';
 import { locale, msgs, tr } from '../i18n.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../push.ts';
@@ -9,6 +9,10 @@ import type { LinkInfo, Provider, SyncJob } from '../types.ts';
 
 const M = msgs(
   {
+    mcp: 'Assistant (serveur MCP)', mcpHint: 'Branche un assistant comme Claude sur ta bibliothèque : il peut la consulter, noter un jeu, en ajouter, régler un temps de jeu. Le jeton ne donne accès qu’à tes jeux.',
+    mcpAddress: 'Adresse du serveur', mcpCreate: 'Créer un jeton', mcpRenew: 'Refaire le jeton', mcpDelete: 'Supprimer le jeton', mcpCopy: 'Copier', mcpCopied: 'Copié',
+    mcpOnce: 'Copie ce jeton maintenant : il ne sera plus affiché. Garde-le pour toi, il vaut un mot de passe.', mcpToken: 'Ton jeton', mcpCommand: 'Pour Claude Code, lance cette commande :',
+    mcpNever: 'Jeton en place, jamais utilisé.', mcpUsed: (when: string) => `Jeton en place, utilisé pour la dernière fois le ${when}.`, mcpRenewWarn: 'Refaire le jeton coupe l’accès de l’assistant qui utilise l’ancien.', mcpFailed: 'Ça n’a pas marché. Réessaie.',
     alerts: 'Alertes sur cet appareil', alertsHint: 'Un vote lancé par un pote, ton bilan de l’année : l’alerte arrive même quand Ludorr est fermé.',
     alertsOn: 'Activer les alertes', alertsOff: 'Désactiver les alertes', alertsActive: 'Les alertes sont activées sur cet appareil.',
     alertsDenied: 'Les alertes sont bloquées pour Ludorr dans les réglages de cet appareil ou du navigateur. Autorise-les là-bas, puis reviens ici.',
@@ -62,6 +66,10 @@ const M = msgs(
     questLabel: 'Jeton Meta',
   },
   {
+    mcp: 'Assistant (MCP server)', mcpHint: 'Plug an assistant such as Claude into your library: it can look things up, score a game, add one, set a playtime. The token only gives access to your own games.',
+    mcpAddress: 'Server address', mcpCreate: 'Create a token', mcpRenew: 'Make a new token', mcpDelete: 'Delete the token', mcpCopy: 'Copy', mcpCopied: 'Copied',
+    mcpOnce: 'Copy this token now: it will not be shown again. Keep it to yourself, it is as good as a password.', mcpToken: 'Your token', mcpCommand: 'For Claude Code, run this command:',
+    mcpNever: 'Token in place, never used.', mcpUsed: (when) => `Token in place, last used on ${when}.`, mcpRenewWarn: 'Making a new token cuts off the assistant using the old one.', mcpFailed: 'That did not work. Try again.',
     alerts: 'Alerts on this device', alertsHint: 'A vote started by a friend, your year in review: the alert arrives even when Ludorr is closed.',
     alertsOn: 'Turn alerts on', alertsOff: 'Turn alerts off', alertsActive: 'Alerts are on for this device.',
     alertsDenied: 'Alerts are blocked for Ludorr in this device’s or browser’s settings. Allow them there, then come back.',
@@ -290,6 +298,8 @@ export function Settings() {
         </form>
       </Account>
 
+      <McpSetting />
+
       {me.authMode === 'local' && <LocalAccount />}
       {me.logoutHref && <form method="post" action={me.logoutHref}><button className="btn btn-quiet">{t.logout}</button></form>}
     </div>
@@ -318,6 +328,56 @@ function PushSetting() {
       {state === 'off' && <button type="button" className="btn" disabled={busy} onClick={() => run(enablePush)}>{t.alertsOn}</button>}
       {state === 'on' && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run(disablePush)}>{t.alertsOff}</button>}
       {failed && <p className="note" role="alert">{t.alertsFailed}</p>}
+    </section>
+  );
+}
+
+/** Jeton personnel du serveur MCP : montré une seule fois, à sa création. */
+function McpSetting() {
+  const t = tr(M);
+  const [state, setState] = useState<McpTokenState | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { api.mcpToken().then(setState).catch(() => {}); }, []);
+  const run = (action: () => Promise<McpTokenState & { token?: string }>) => {
+    setBusy(true);
+    setFailed(false);
+    action().then((s) => { setState(s); setToken(s.token ?? null); setCopied(null); }).catch(() => setFailed(true)).finally(() => setBusy(false));
+  };
+  const copy = (what: string, value: string) => { void navigator.clipboard?.writeText(value).then(() => setCopied(what)).catch(() => {}); };
+  const address = `${location.origin}/mcp`;
+  const command = token ? `claude mcp add --transport http ludorr ${address} --header "Authorization: Bearer ${token}"` : '';
+  const line = (what: string, label: string, value: string) => (
+    <label className="stack">
+      <span className="muted">{label}</span>
+      <span className="account-link">
+        <input className="field" readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
+        <button type="button" className="btn btn-quiet" onClick={() => copy(what, value)}>{copied === what ? t.mcpCopied : t.mcpCopy}</button>
+      </span>
+    </label>
+  );
+  if (!state) return null;
+  return (
+    <section className="block account">
+      <h3>{t.mcp}</h3>
+      <p className="muted">{t.mcpHint}</p>
+      {line('address', t.mcpAddress, address)}
+      {token && (
+        <>
+          <p className="note" role="status">{t.mcpOnce}</p>
+          {line('token', t.mcpToken, token)}
+          {line('command', t.mcpCommand, command)}
+        </>
+      )}
+      {state.exists && !token && <p>{state.lastUsedAt ? t.mcpUsed(new Date(state.lastUsedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })) : t.mcpNever}</p>}
+      {state.exists && !token && <p className="muted">{t.mcpRenewWarn}</p>}
+      <div className="chips">
+        <button type="button" className={state.exists ? 'btn btn-quiet' : 'btn'} disabled={busy} onClick={() => run(api.createMcpToken)}>{state.exists ? t.mcpRenew : t.mcpCreate}</button>
+        {state.exists && <button type="button" className="link danger" disabled={busy} onClick={() => run(api.deleteMcpToken)}>{t.mcpDelete}</button>}
+      </div>
+      {failed && <p className="note" role="alert">{t.mcpFailed}</p>}
     </section>
   );
 }
