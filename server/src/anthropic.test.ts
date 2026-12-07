@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAnthropicInterpreter } from './anthropic.ts';
+import { createAnthropicInterpreter, providerOf } from './anthropic.ts';
 
 const VOCAB = { genres: ['Simulator'], themes: [], modes: [], platforms: ['steam' as const] };
 function fake(reply: unknown) {
@@ -23,4 +23,12 @@ test('un refus ou une réponse sans JSON lève une erreur, pour que les mots-cl�
   await assert.rejects(createAnthropicInterpreter({ model: 'm', client: refused.client }).interpret('x', VOCAB, '2026-12-07'));
   const chatty = fake({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Je ne sais pas.' }] });
   await assert.rejects(createAnthropicInterpreter({ model: 'm', client: chatty.client }).interpret('x', VOCAB, '2026-12-07'));
+});
+
+test('le fournisseur se devine à la clé, et LLM_PROVIDER force le choix', () => {
+  assert.equal(providerOf('sk-ant-abc'), 'anthropic');
+  assert.equal(providerOf('gsk_abc'), 'openai');
+  assert.equal(providerOf('gsk_abc', ' Claude '), 'anthropic');
+  assert.equal(providerOf('sk-ant-abc', 'openai'), 'openai');
+  assert.equal(providerOf('sk-ant-abc', ''), 'anthropic');
 });

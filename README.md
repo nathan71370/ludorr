@@ -93,8 +93,10 @@ All of them are optional: without a key, the feature that needs it is switched o
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | the game database (covers, genres, modes); a free application to create at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) | games are added by name only, no imports |
 | `STEAM_API_KEY` | the Steam import; [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) | no Steam import |
 | `SECRET_KEY` | encrypting linked accounts' tokens in the database; a long random string (`openssl rand -hex 32`) | no Epic or console imports |
-| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | the small "OpenAI-compatible" model that reads the sentence in "What are we playing?" (Groq by default, free) | keyword matching |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude reads the sentence instead, with an Anthropic API key; it takes precedence over `LLM_API_KEY`. Model: `claude-opus-5-5` by default, `claude-haiku-5-5` is far cheaper and enough for one sentence | the model above, or keyword matching |
+| `LLM_API_KEY` | key of the model that reads the sentence in "What are we playing?": any "OpenAI-compatible" service (Groq by default, free), or Claude with an Anthropic key (`sk-ant-…`) | keyword matching |
+| `LLM_PROVIDER` | `openai` or `anthropic`, to force the choice | guessed from the key |
+| `LLM_BASE_URL` | address of the OpenAI-compatible service (ignored with Claude) | Groq |
+| `LLM_MODEL` | model to use; with Claude, `claude-haiku-5-5` is far cheaper and enough for one sentence | `openai/gpt-oss-20b`, or `claude-opus-5-5` with Claude |
 
 Never change `SECRET_KEY` once in service: every linked account would have to be linked again.
 

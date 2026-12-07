@@ -1,4 +1,4 @@
-// « À quoi on joue ? » lu par Claude, avec une clé Anthropic (ANTHROPIC_API_KEY).
+// « À quoi on joue ? » lu par Claude, quand LLM_API_KEY est une clé Anthropic.
 // Même rôle que l'interprète « compatible OpenAI » : traduire la phrase en filtres, sans jamais voir la liste des jeux.
 // Toute panne, tout refus ou toute réponse illisible lève une erreur : les mots-clés prennent alors le relais.
 import Anthropic from '@anthropic-ai/sdk';
@@ -36,4 +36,13 @@ export function createAnthropicInterpreter({ apiKey, model, client, timeoutMs = 
       return JSON.parse(json) as PickFilters;
     },
   };
+}
+
+export type LlmProvider = 'openai' | 'anthropic';
+/** Le fournisseur demandé (LLM_PROVIDER), sinon deviné : une clé Anthropic commence par « sk-ant- ». */
+export function providerOf(apiKey: string, asked?: string): LlmProvider {
+  const a = asked?.trim().toLowerCase();
+  if (a === 'anthropic' || a === 'claude') return 'anthropic';
+  if (a) return 'openai';
+  return apiKey.startsWith('sk-ant-') ? 'anthropic' : 'openai';
 }

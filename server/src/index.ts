@@ -13,7 +13,7 @@ import { createPsn } from './psn.ts';
 import { createQuest, QUEST_DOC_IDS } from './quest.ts';
 import { createXbox } from './xbox.ts';
 import { createIgdb } from './igdb.ts';
-import { createAnthropicInterpreter } from './anthropic.ts';
+import { createAnthropicInterpreter, providerOf } from './anthropic.ts';
 import { createLlmInterpreter } from './interpret.ts';
 import { createLocalAuth, soloAuth } from './local.ts';
 import { ssoMembers } from './members.ts';
@@ -48,13 +48,13 @@ for (const { user_id } of db.prepare('SELECT DISTINCT user_id FROM entries').all
 const igdbId = env('IGDB_CLIENT_ID'), igdbSecret = env('IGDB_CLIENT_SECRET');
 const igdb = igdbId && igdbSecret ? createIgdb({ clientId: igdbId, clientSecret: igdbSecret }) : undefined;
 const llmKey = env('LLM_API_KEY');
-const anthropicKey = env('ANTHROPIC_API_KEY');
-// Une clé Anthropic passe devant le modèle « compatible OpenAI ».
-const interpreter = anthropicKey
-  ? createAnthropicInterpreter({ apiKey: anthropicKey, model: env('ANTHROPIC_MODEL') ?? 'claude-opus-5-5' })
-  : llmKey
-  ? createLlmInterpreter({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' })
-  : undefined;
+// Une seule clé : « compatible OpenAI » (Groq par défaut) ou Anthropic, reconnue à son préfixe ou dite par LLM_PROVIDER.
+const llmProvider = llmKey ? providerOf(llmKey, env('LLM_PROVIDER')) : undefined;
+const interpreter = !llmKey
+  ? undefined
+  : llmProvider === 'anthropic'
+    ? createAnthropicInterpreter({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
+    : createLlmInterpreter({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
 const local = authMode === 'local' ? createLocalAuth({ db }) : undefined;
 const solo = authMode === 'none' ? soloAuth(env('LUDORR_USER') ?? 'Moi') : undefined;
 const app = createApp({
@@ -87,5 +87,5 @@ setTimeout(recaps, 60_000).unref();
 setInterval(recaps, 6 * 3_600_000).unref();
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${authMode === 'sso' && devUser ? `, DEV_USER=${devUser}` : ''})`);
+  console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${authMode === 'sso' && devUser ? `, DEV_USER=${devUser}` : ''}, IA: ${llmProvider ?? 'non'})`);
 });
