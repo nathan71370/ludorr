@@ -1,7 +1,6 @@
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { DatabaseSync } from 'node:sqlite';
-import { avatarUrl } from 'limperiam-auth-client';
 import { authGuard, viewerOf, type AuthResolver } from './auth.ts';
 import { langOf, m, say, type Msg } from './i18n.ts';
 import type { LocalAuth } from './local.ts';
@@ -21,7 +20,7 @@ import { registerSync, type SyncApi } from './sync.ts';
 import type { AccountSource } from './accounts.ts';
 import type { Epic, Igdb, Interpreter, Me, MemberSummary, Provider, Steam } from './types.ts';
 
-export type AuthMode = 'sso' | 'local' | 'none';
+export type AuthMode = 'oidc' | 'local' | 'none';
 
 export interface AppOptions {
   db: DatabaseSync;
@@ -29,8 +28,11 @@ export interface AppOptions {
   members: MembersResolver;
   staticDir?: string;
   publicOrigin?: string;
+  /** same-origin address the sign-out form posts to (`/auth/logout` in `oidc` mode) */
   logoutHref?: string | null;
-  /** d'où viennent les comptes : limperiam-auth, Ludorr lui-même, ou personne (un seul utilisateur) */
+  /** serves the sign-in routes of the `oidc` mode (/auth/*); answers null for any other path */
+  authRoutes?: (request: Request) => Promise<Response | null>;
+  /** where accounts come from: an OpenID Connect provider, Ludorr itself, or nobody (a single user) */
   authMode?: AuthMode;
   /** les comptes tenus par Ludorr, quand `authMode` vaut `local` */
   local?: LocalAuth;
@@ -72,16 +74,8 @@ export async function body(c: Context): Promise<Record<string, unknown>> {
   }
 }
 
-function safeAvatar(path: string | null | undefined): string | null {
-  try {
-    return avatarUrl(path);
-  } catch {
-    return null; // AUTH_PUBLIC_URL manquante (dev)
-  }
-}
-
 export function createApp(opts: AppOptions): Hono {
-  const { db, auth, members, staticDir, publicOrigin, logoutHref = null, authMode = 'sso', local, now = () => Date.now(), random = Math.random } = opts;
+  const { db, auth, members, staticDir, publicOrigin, logoutHref = null, authRoutes, authMode = 'oidc', local, now = () => Date.now(), random = Math.random } = opts;
   const app = new Hono();
   app.get('/api/health', (c) => c.json({ ok: true }));
 
@@ -109,9 +103,11 @@ export function createApp(opts: AppOptions): Hono {
   } else {
     app.get('/api/auth/state', (c) => c.json({ mode: authMode }));
   }
+  // The sign-in routes answer before the guard: they are how one gets a session.
+  if (authRoutes) app.use('/auth/*', async (c, next) => (await authRoutes(c.req.raw)) ?? next());
   // Le serveur MCP reconnaît le membre à son jeton, pas à sa session : il passe avant la garde.
   mountMcp(app, db, now);
-  app.use('*', authGuard({ resolve: auth, publicOrigin, logoutHref, pagesPublic: !!local }));
+  app.use('*', authGuard({ resolve: auth, pagesPublic: !!local }));
   local?.privateRoutes(app, viewerOf);
 
   const group: Ctx['group'] = async (c) => {
@@ -143,7 +139,7 @@ export function createApp(opts: AppOptions): Hono {
       userId: v.userId,
       pseudo: v.pseudo,
       isAdmin: v.isAdmin,
-      avatarUrl: safeAvatar(v.avatarPath),
+      avatarUrl: v.avatarUrl ?? null,
       logoutHref,
       authMode,
       features: {
@@ -163,7 +159,7 @@ export function createApp(opts: AppOptions): Hono {
     const counts = new Map(rows.map((r) => [r.userId, r]));
     const out: MemberSummary[] = [...g.values()].map((m) => {
       const n = counts.get(m.userId);
-      return { userId: m.userId, pseudo: m.pseudo, avatarUrl: safeAvatar(m.avatarPath), games: n?.games ?? 0, rated: n?.rated ?? 0, averageRating: n?.averageRating ?? null };
+      return { userId: m.userId, pseudo: m.pseudo, avatarUrl: m.avatarUrl ?? null, games: n?.games ?? 0, rated: n?.rated ?? 0, averageRating: n?.averageRating ?? null };
     });
     return c.json(out.sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr')));
   });

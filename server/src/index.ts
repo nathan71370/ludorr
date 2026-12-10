@@ -1,10 +1,11 @@
 import { serve } from '@hono/node-server';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createOidcAuth, readConfig, type OidcAuth } from 'oidc-app-auth';
 import { createApp, ctxOf, type AuthMode } from './app.ts';
 import { announceRecaps } from './notifications.ts';
 import { webPushSender } from './push.ts';
-import { publicLogoutUrl, ssoResolver } from './auth.ts';
+import { parseDevUser } from './auth.ts';
 import { openDb } from './db.ts';
 import { mergeGuessedDuplicates } from './sync.ts';
 import { createEpic } from './epic.ts';
@@ -16,7 +17,8 @@ import { createIgdb } from './igdb.ts';
 import { createAnthropicInterpreter, providerOf } from './anthropic.ts';
 import { createLlmInterpreter } from './interpret.ts';
 import { createLocalAuth, soloAuth } from './local.ts';
-import { ssoMembers } from './members.ts';
+import { authModeFrom } from './mode.ts';
+import { createOidcIdentities, oidcMembers, oidcResolver } from './oidc.ts';
 import { createSteam } from './steam.ts';
 
 const env = (k: string) => process.env[k]?.trim() || undefined;
@@ -24,19 +26,26 @@ const port = Number(process.env.PORT ?? 3000);
 const here = fileURLToPath(new URL('.', import.meta.url));
 const dataDir = process.env.DATA_DIR ?? join(here, '..', '..', 'data');
 const staticDir = process.env.STATIC_DIR ?? join(here, '..', '..', 'client', 'dist');
-const appSlug = env('AUTH_APP_SLUG') ?? 'ludorr';
-const devUser = process.env.NODE_ENV !== 'production' ? process.env.DEV_USER : undefined;
 
-// D'où viennent les comptes. Sans réglage : limperiam-auth si son adresse est donnée, sinon les comptes de Ludorr.
-const asked = env('AUTH_MODE');
-if (asked && asked !== 'sso' && asked !== 'local' && asked !== 'none') {
-  console.error(`AUTH_MODE=${asked} inconnu : local, none ou sso. Arrêt.`);
+// Where accounts come from. Without AUTH_MODE: an OpenID Connect provider when OIDC_ISSUER is set, else Ludorr's own accounts.
+let authMode: AuthMode;
+try {
+  authMode = authModeFrom(process.env);
+} catch (err) {
+  console.error(`${(err as Error).message}\nStopping.`);
   process.exit(1);
 }
-const authMode: AuthMode = (asked as AuthMode | undefined) ?? (process.env.AUTH_INTERNAL_URL || devUser ? 'sso' : 'local');
-if (authMode === 'sso' && !devUser && !process.env.AUTH_INTERNAL_URL) {
-  console.error('AUTH_MODE=sso demande AUTH_INTERNAL_URL (ou DEV_USER=1:Camille:admin hors production). Arrêt.');
-  process.exit(1);
+// DEV_USER=1:Camille:admin stands in for the provider outside production: no sign-in, nothing to configure.
+const devUser = authMode === 'oidc' && process.env.NODE_ENV !== 'production' && parseDevUser(process.env.DEV_USER) ? process.env.DEV_USER : undefined;
+let oidc: OidcAuth | undefined;
+if (authMode === 'oidc' && !devUser) {
+  try {
+    // Throws, naming what is missing, when the mode is half configured.
+    oidc = createOidcAuth({ config: readConfig(), appName: 'Ludorr' });
+  } catch (err) {
+    console.error(`AUTH_MODE=oidc: ${(err as Error).message}\nStopping.`);
+    process.exit(1);
+  }
 }
 
 const db = openDb(join(dataDir, 'ludorr.db'));
@@ -56,6 +65,8 @@ const interpreter = !llmKey
     ? createAnthropicInterpreter({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
     : createLlmInterpreter({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
 const local = authMode === 'local' ? createLocalAuth({ db }) : undefined;
+// The people the provider vouches for, each linked to a local id (see oidc.ts).
+const identities = authMode === 'oidc' ? createOidcIdentities({ db, issuer: oidc?.config.issuer ?? 'dev' }) : undefined;
 const solo = authMode === 'none' ? soloAuth(env('LUDORR_USER') ?? 'Moi') : undefined;
 const app = createApp({
   db,
@@ -75,10 +86,11 @@ const app = createApp({
   staticDir,
   authMode,
   local,
-  auth: local?.resolver ?? solo?.resolver ?? ssoResolver({ appSlug, devUser }),
-  members: local?.members ?? solo?.members ?? ssoMembers({ appSlug, devMembers: process.env.DEV_MEMBERS }),
-  publicOrigin: process.env.PUBLIC_ORIGIN,
-  logoutHref: authMode !== 'sso' || devUser ? null : publicLogoutUrl(),
+  auth: local?.resolver ?? solo?.resolver ?? oidcResolver({ auth: oidc!, identities: identities!, devUser }),
+  members: local?.members ?? solo?.members ?? oidcMembers({ identities: identities!, devMembers: process.env.DEV_MEMBERS }),
+  authRoutes: oidc ? (request) => oidc.handle(request) : undefined,
+  publicOrigin: env('PUBLIC_ORIGIN') ?? oidc?.config.appUrl,
+  logoutHref: oidc ? '/auth/logout' : null,
 });
 
 // Le bilan de l'année s'annonce tout seul début décembre, y compris à qui n'ouvre pas l'app.
@@ -87,5 +99,5 @@ setTimeout(recaps, 60_000).unref();
 setInterval(recaps, 6 * 3_600_000).unref();
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${authMode === 'sso' && devUser ? `, DEV_USER=${devUser}` : ''}, IA: ${llmProvider ?? 'non'})`);
+  console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${devUser ? `, DEV_USER=${devUser}` : ''}, IA: ${llmProvider ?? 'non'})`);
 });

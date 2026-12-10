@@ -23,7 +23,7 @@ const M = msgs(
 );
 
 export const Avatar = ({ m }: { m: Pick<MemberSummary, 'pseudo' | 'avatarUrl'> }) =>
-  m.avatarUrl ? <img className="avatar" src={m.avatarUrl} alt="" /> : <span className="avatar">{m.pseudo.slice(0, 1).toUpperCase()}</span>;
+  m.avatarUrl ? <img className="avatar" src={m.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <span className="avatar">{m.pseudo.slice(0, 1).toUpperCase()}</span>;
 
 export const countLine = (m: MemberSummary) => (m.games ? tr(M).counts(m.games, m.rated) : tr(M).emptyLibrary);
 

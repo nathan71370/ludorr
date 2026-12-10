@@ -78,11 +78,39 @@ All the data lives in a single file, `/data/ludorr.db`: backing up the volume is
 | --- | --- |
 | `local` (default) | Ludorr manages the accounts: a username and a password. The first account created is the admin. Nobody else can sign up without an **invite link** the admin creates from their settings (valid 7 days, single use). Forgotten password: from the same place, the admin creates a link to choose a new one. No e-mail, nothing to configure. |
 | `none` | No login, a single user (named by `LUDORR_USER`), no Members tab. Anyone who can reach the address can read and change everything: keep it on your local network or behind a VPN. |
-| `sso` | The author's own setup, wired to his home-made identity service ([`compose.sso.yaml`](compose.sso.yaml)). You almost certainly don't want it. |
+| `oidc` | Sign-in is delegated to **your own OpenID Connect provider** (Authentik, Keycloak, Authelia, Pocket ID, Zitadel…): see [below](#sign-in-with-your-own-openid-connect-provider). Default as soon as `OIDC_ISSUER` is set. |
 
 Switching from `none` to `local` keeps the library: the first account created takes it over.
 
 Passwords are hashed with scrypt, sessions last 60 days, and five failed attempts in a row lock a username for fifteen minutes.
+
+### Sign in with your own OpenID Connect provider
+
+With `AUTH_MODE=oidc`, Ludorr keeps no password: people sign in at your OpenID Connect provider (authorization code flow with PKCE, through [`oidc-app-auth`](https://github.com/nathan71370/oidc-app-auth)). Create a confidential client at the provider with:
+
+- redirect URI: `<APP_URL>/auth/callback`
+- post-logout redirect URI: `<APP_URL>/`
+
+then set these variables ([`compose.oidc.yaml`](compose.oidc.yaml) does it on top of either compose file):
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `APP_URL` | public address of Ludorr, without a path (`https://games.example.com`); https, except on `localhost` | required |
+| `OIDC_ISSUER` | issuer URL of your provider | required |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | the client registered at the provider | required |
+| `OIDC_SCOPES` | scopes to request | `openid profile email` |
+| `OIDC_GROUPS_CLAIM` | claim holding the person's groups | `groups` |
+| `OIDC_ADMIN_GROUP` | members of this group are Ludorr's admins | `admin` |
+| `OIDC_ALLOWED_GROUPS` | comma-separated; when set, only these groups (and admins) get in | everyone the provider lets through |
+
+- **Who gets in** is decided by the provider (restrict the client there), or by `OIDC_ALLOWED_GROUPS`.
+- **Who is admin**: whoever has `OIDC_ADMIN_GROUP` among the groups the provider sends. Many providers only send groups for a specific scope: add it to `OIDC_SCOPES` (often `groups`), otherwise nobody is admin. Add `offline_access` too if your provider needs it to issue refresh tokens.
+- **Members** are the people who have signed in to Ludorr at least once; their name and picture follow the provider (`name` and `picture` claims).
+- **Data** is tied to the pair (issuer, `sub`): Ludorr gives each person its own number at their first sign-in and never changes it. Changing `OIDC_ISSUER` therefore makes everyone a new person. A `sub` that is a plain number keeps that number.
+- Rotating the client secret signs everyone out. If the provider is down, signed-in people keep their session until their access token expires, then get a "try again" page.
+
+> [!NOTE]
+> Upgrading from the former `sso` mode: it no longer exists, and Ludorr refuses to start with `AUTH_MODE=sso` rather than fall back to another mode. Set `AUTH_MODE=oidc` and the variables above; `AUTH_INTERNAL_URL`, `AUTH_PUBLIC_URL` and `AUTH_APP_SLUG` are no longer read. Libraries stay with their owners as long as the provider's `sub` is the number they were stored under.
 
 ## Keys
 
@@ -142,7 +170,7 @@ npm run typecheck
 
 In development, one user and two other made-up members are set up for you (`DEV_USER`, `DEV_MEMBERS`), with no login. To work on the real sign-in screens: `AUTH_MODE=local npm run dev`.
 
-Code comments and test names are in French. Each screen keeps its French and English texts side by side at the top of its file (`msgs(…)` in `client/src/i18n.ts`); the server does the same for its messages (`server/src/i18n.ts`). Contributions are welcome, new languages included.
+Code comments and test names are mostly in French. Each screen keeps its French and English texts side by side at the top of its file (`msgs(…)` in `client/src/i18n.ts`); the server does the same for its messages (`server/src/i18n.ts`). Contributions are welcome, new languages included.
 
 ## Support
 

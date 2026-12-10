@@ -132,7 +132,7 @@ export function App() {
             ))}
           </ul>
           <a className="nav-me" href="#/reglages" aria-current={route.name === 'settings' ? 'page' : undefined} aria-label={t.settingsOf(me.pseudo)}>
-            {me.avatarUrl ? <img src={me.avatarUrl} alt="" /> : <span className="avatar">{me.pseudo.slice(0, 1).toUpperCase()}</span>}
+            {me.avatarUrl ? <img src={me.avatarUrl} alt="" referrerPolicy="no-referrer" /> : <span className="avatar">{me.pseudo.slice(0, 1).toUpperCase()}</span>}
             <span>{me.pseudo}</span>
           </a>
         </nav>

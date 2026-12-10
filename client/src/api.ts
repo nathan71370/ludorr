@@ -1,4 +1,4 @@
-import type { AuthInfo } from './auth.ts';
+import { signInUrl, type AuthInfo } from './auth.ts';
 import { getLang, msgs, tr } from './i18n.ts';
 
 const M = msgs(
@@ -33,7 +33,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const data = await res.json().catch(() => null);
   if (res.status === 401 && data?.loginUrl) {
     // session expirée : on repasse par la connexion
-    location.href = data.loginUrl;
+    location.href = signInUrl(data.loginUrl, location);
   }
   if (!res.ok) throw new ApiError(res.status, data?.error ?? 'erreur', data?.message ?? tr(M).error(res.status));
   return data as T;
