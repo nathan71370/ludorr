@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type McpTokenState } from '../api.ts';
-import { LangSwitch } from '../components/LangSwitch.tsx';
 import { locale, msgs, tr } from '../i18n.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../push.ts';
 import { libraryStore, useMe } from '../state.ts';
@@ -18,7 +17,7 @@ const M = msgs(
     alertsDenied: 'Les alertes sont bloquées pour Ludorr dans les réglages de cet appareil ou du navigateur. Autorise-les là-bas, puis reviens ici.',
     alertsUnsupported: 'Cet appareil ne les propose pas ici. Sur iPhone et iPad, ajoute d’abord Ludorr à l’écran d’accueil (bouton Partager de Safari), puis ouvre-le depuis son icône.',
     alertsFailed: 'L’activation n’a pas marché. Réessaie.',
-    language: 'Langue', never: 'jamais', loading: 'Chargement', logout: 'Se déconnecter',
+    never: 'jamais', loading: 'Chargement', logout: 'Se déconnecter',
     syncFailed: 'La synchronisation n’a pas pu démarrer.',
     linkFailed: 'La liaison a échoué. Réessaie.',
     loginPageFailed: 'La page de connexion n’a pas pu s’ouvrir. Réessaie.',
@@ -75,7 +74,7 @@ const M = msgs(
     alertsDenied: 'Alerts are blocked for Ludorr in this device’s or browser’s settings. Allow them there, then come back.',
     alertsUnsupported: 'This device doesn’t offer them here. On iPhone and iPad, first add Ludorr to the home screen (Safari’s Share button), then open it from its icon.',
     alertsFailed: 'Turning alerts on didn’t work. Try again.',
-    language: 'Language', never: 'never', loading: 'Loading', logout: 'Sign out',
+    never: 'never', loading: 'Loading', logout: 'Sign out',
     syncFailed: 'The sync could not start.',
     linkFailed: 'Linking failed. Try again.',
     loginPageFailed: 'The sign-in page could not be opened. Try again.',
@@ -215,11 +214,6 @@ export function Settings() {
 
   return (
     <div className="settings">
-      <section className="block account">
-        <h3>{t.language}</h3>
-        <LangSwitch />
-      </section>
-
       <PushSetting />
 
       {pending > 0 && <a className="note note-link" href="#/a-verifier">{t.pendingNote(pending)}</a>}

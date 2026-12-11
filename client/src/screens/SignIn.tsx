@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api.ts';
 import { authView, inviteFromHash, type AuthInfo, type AuthView } from '../auth.ts';
-import { LangSwitch } from '../components/LangSwitch.tsx';
-import { ThemeToggle } from '../components/ThemeToggle.tsx';
-import { msgs, tr } from '../i18n.ts';
+import { LangToggle, ThemeToggle } from 'inkrr/react';
+import { theme } from '../theme.ts';
+import { lang, msgs, tr } from '../i18n.ts';
 
 const M = msgs(
   {
@@ -76,7 +76,7 @@ export function SignIn() {
 
   return (
     <div className="signin">
-      <div className="signin-tools"><LangSwitch /><ThemeToggle /></div>
+      <div className="signin-tools"><LangToggle lang={lang} /><ThemeToggle theme={theme} lang={lang.get()} /></div>
       <form className="signin-card stack" onSubmit={(e) => void submit(e)}>
         <p className="wordmark">Ludorr</p>
         <h1>{words.title}</h1>

@@ -14,22 +14,6 @@
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Ludorr</title>
-    <!-- Thème posé avant le premier affichage (même calcul que src/theme.ts) : pas d'éclair de la mauvaise couleur. -->
-    <script>
-      (function () {
-        var t = null;
-        try { t = localStorage.getItem('ludorr-theme'); } catch (e) {}
-        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = t;
-        var metas = document.querySelectorAll('meta[name="theme-color"]');
-        for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
-        // Langue (même calcul que src/i18n.ts) : le choix gardé, sinon celle de l'appareil, sinon l'anglais.
-        var l = null;
-        try { l = localStorage.getItem('ludorr-lang'); } catch (e) {}
-        if (l !== 'fr' && l !== 'en') l = (navigator.language || '').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en';
-        document.documentElement.lang = l;
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,8 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { inkrr } from 'inkrr/vite';
 
 export default defineConfig({
-  plugins: [react()],
+  // Inkrr sets the theme and the language before first paint (inline script in <head>).
+  plugins: [react(), inkrr({ app: 'ludorr' })],
   server: {
     port: 5185,
     strictPort: true,

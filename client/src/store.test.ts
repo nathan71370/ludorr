@@ -2,6 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { applyView, DEFAULT_FILTERS, fold, toRate, type Filters } from './libraryView.ts';
 import { createLibraryStore } from './store.ts';
 import type { Entry, Ownership } from './types.ts';
+import { setLang } from './i18n.ts';
+
+// These tests read French texts; outside a browser the language defaults to English.
+setLang('fr');
 
 let nextId = 1;
 function entry(name: string, o: Partial<Entry> & { genres?: string[]; platforms?: string[]; year?: number; minutes?: number; gone?: boolean } = {}): Entry {

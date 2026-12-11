@@ -46,6 +46,10 @@ describe('groupOthers', () => {
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Donut } from './components/charts/Charts.tsx';
+import { setLang } from './i18n.ts';
+
+// These tests read French texts; outside a browser the language defaults to English.
+setLang('fr');
 
 test('anneau des genres : le total affiché est le nombre de jeux, pas la somme des genres', () => {
   const html = renderToStaticMarkup(createElement(Donut, { slices: [{ label: 'RPG', value: 3 }, { label: 'Aventure', value: 2 }], unit: 'jeux joués', total: 4 }));
