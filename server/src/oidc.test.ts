@@ -151,7 +151,7 @@ test('oidc: the signed-in person is known by a local id, with picture and admin 
   assert.equal(me.userId, FIRST_ALLOCATED_ID);
   assert.deepEqual([me.pseudo, me.isAdmin, me.avatarUrl, me.logoutHref, me.authMode], ['Camille', true, 'https://cdn.example/c.png', '/auth/logout', 'oidc']);
   const members = await (await app.request('/api/members')).json();
-  assert.deepEqual(members, [{ userId: FIRST_ALLOCATED_ID, pseudo: 'Camille', avatarUrl: 'https://cdn.example/c.png', games: 0, rated: 0, averageRating: null }]);
+  assert.deepEqual(members, [{ userId: FIRST_ALLOCATED_ID, pseudo: 'Camille', avatarUrl: 'https://cdn.example/c.png', games: 0, rated: 0, averageRating: null, wishes: 0 }]);
 });
 
 test('oidc: a member with a numeric sub finds the library stored under that number', async () => {

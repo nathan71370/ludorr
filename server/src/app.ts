@@ -157,9 +157,10 @@ export function createApp(opts: AppOptions): Hono {
     if (!g) return fail(c, 503, 'identite_indisponible', m('La liste des membres est indisponible pour le moment.', 'The member list is unavailable right now.'));
     const rows = db.prepare('SELECT user_id AS userId, COUNT(*) AS games, COUNT(rating) AS rated, AVG(rating) AS averageRating FROM entries GROUP BY user_id').all() as { userId: number; games: number; rated: number; averageRating: number | null }[];
     const counts = new Map(rows.map((r) => [r.userId, r]));
+    const wishes = new Map((db.prepare('SELECT user_id AS userId, COUNT(*) AS n FROM wishes GROUP BY user_id').all() as { userId: number; n: number }[]).map((r) => [r.userId, r.n]));
     const out: MemberSummary[] = [...g.values()].map((m) => {
       const n = counts.get(m.userId);
-      return { userId: m.userId, pseudo: m.pseudo, avatarUrl: m.avatarUrl ?? null, games: n?.games ?? 0, rated: n?.rated ?? 0, averageRating: n?.averageRating ?? null };
+      return { userId: m.userId, pseudo: m.pseudo, avatarUrl: m.avatarUrl ?? null, games: n?.games ?? 0, rated: n?.rated ?? 0, averageRating: n?.averageRating ?? null, wishes: wishes.get(m.userId) ?? 0 };
     });
     return c.json(out.sort((a, b) => a.pseudo.localeCompare(b.pseudo, 'fr')));
   });

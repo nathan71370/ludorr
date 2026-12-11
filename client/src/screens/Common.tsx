@@ -15,7 +15,7 @@ const M = msgs(
   {
     lastName: (first: string, last: string) => `${first} et ${last}`,
     membersDown: 'La liste des membres est indisponible pour le moment.', retry: 'Réessayer', loadingMembers: 'Chargement des membres',
-    alone: 'Tu es seul ici pour l’instant.', aloneHint: 'Les autres membres apparaîtront dès qu’ils auront accès à Ludorr.',
+    alone: 'Tu es seul ici pour l’instant.', aloneHint: 'Les autres membres apparaîtront dès qu’ils auront ajouté un jeu.',
     withWhom: 'Avec qui ?', people: 'Personnes à comparer',
     choose: 'Choisis une ou plusieurs personnes.', chooseHint: 'Tu verras les jeux que vous avez tous dans votre bibliothèque.',
     libraryFailed: 'Une des bibliothèques n’a pas pu être chargée.', comparing: 'Comparaison des bibliothèques',
@@ -30,7 +30,7 @@ const M = msgs(
   {
     lastName: (first, last) => `${first} and ${last}`,
     membersDown: 'The member list is unavailable right now.', retry: 'Try again', loadingMembers: 'Loading members',
-    alone: 'You’re the only one here for now.', aloneHint: 'Other members will show up as soon as they have access to Ludorr.',
+    alone: 'You’re the only one here for now.', aloneHint: 'Other members will show up as soon as they have added a game.',
     withWhom: 'With whom?', people: 'People to compare',
     choose: 'Pick one or more people.', chooseHint: 'You’ll see the games you all have in your libraries.',
     libraryFailed: 'One of the libraries couldn’t be loaded.', comparing: 'Comparing libraries',

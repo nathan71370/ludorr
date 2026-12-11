@@ -21,9 +21,9 @@ test('/api/members compte les jeux, les notes et la moyenne de chaque membre', a
   const res = await r.get('/api/members');
   assert.equal(res.status, 200);
   assert.deepEqual(res.body, [
-    { userId: 3, pseudo: 'Alice', avatarUrl: null, games: 0, rated: 0, averageRating: null },
-    { userId: 2, pseudo: 'Bob', avatarUrl: null, games: 1, rated: 1, averageRating: 10 },
-    { userId: 1, pseudo: 'Camille', avatarUrl: null, games: 3, rated: 2, averageRating: 6.5 },
+    { userId: 3, pseudo: 'Alice', avatarUrl: null, games: 0, rated: 0, averageRating: null, wishes: 0 },
+    { userId: 2, pseudo: 'Bob', avatarUrl: null, games: 1, rated: 1, averageRating: 10, wishes: 0 },
+    { userId: 1, pseudo: 'Camille', avatarUrl: null, games: 3, rated: 2, averageRating: 6.5, wishes: 0 },
   ]);
 });
 

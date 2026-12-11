@@ -198,5 +198,5 @@ export type GameList = { id: number; name: string; ranked: boolean; mine: boolea
 
 export type Features = { igdb: boolean; steam: boolean; epic: boolean; psn: boolean; xbox: boolean; nintendo: boolean; quest: boolean; llm: boolean };
 export type Me = { userId: number; pseudo: string; isAdmin: boolean; avatarUrl: string | null; logoutHref: string | null; authMode: 'oidc' | 'local' | 'none'; features: Features; epicLoginUrl: string | null };
-export type MemberSummary = { userId: number; pseudo: string; avatarUrl: string | null; games: number; rated: number; averageRating: number | null };
+export type MemberSummary = { userId: number; pseudo: string; avatarUrl: string | null; games: number; rated: number; averageRating: number | null; wishes: number };
 export type Opinion = { userId: number; pseudo: string; rating: number | null; review: string | null };

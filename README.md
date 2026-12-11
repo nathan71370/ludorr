@@ -105,7 +105,7 @@ then set these variables ([`compose.oidc.yaml`](compose.oidc.yaml) does it on to
 
 - **Who gets in** is decided by the provider (restrict the client there), or by `OIDC_ALLOWED_GROUPS`.
 - **Who is admin**: whoever has `OIDC_ADMIN_GROUP` among the groups the provider sends. Many providers only send groups for a specific scope: add it to `OIDC_SCOPES` (often `groups`), otherwise nobody is admin. Add `offline_access` too if your provider needs it to issue refresh tokens.
-- **Members** are the people who have signed in to Ludorr at least once; their name and picture follow the provider (`name` and `picture` claims).
+- **Members** are the people who have signed in to Ludorr at least once; their name and picture follow the provider (`name` and `picture` claims). Someone with no game and no wish yet stays out of the member lists until they add one.
 - **Data** is tied to the pair (issuer, `sub`): Ludorr gives each person its own number at their first sign-in and never changes it. Changing `OIDC_ISSUER` therefore makes everyone a new person. A `sub` that is a plain number keeps that number.
 - Rotating the client secret signs everyone out. If the provider is down, signed-in people keep their session until their access token expires, then get a "try again" page.
 
