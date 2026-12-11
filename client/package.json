@@ -11,7 +11,7 @@
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
-    "inkrr": "https://github.com/nathan71370/inkrr/archive/refs/tags/v0.2.2.tar.gz",
+    "inkrr": "https://github.com/nathan71370/inkrr/archive/refs/tags/v0.4.0.tar.gz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

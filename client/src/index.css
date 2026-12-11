@@ -154,7 +154,7 @@
 
 /* ---- réglages, à vérifier ---- */
 .settings { display: grid; gap: 16px; max-width: 640px; justify-items: start; }
-.settings .block { width: 100%; }
+.settings .surface-block { width: 100%; }
 .account, .stack { display: grid; gap: 10px; justify-items: start; }
 .stack .field { width: 100%; }
 .steps { padding-left: 20px; list-style: decimal; display: grid; gap: 4px; }
@@ -226,8 +226,6 @@ code { font-size: 0.92em; padding: 1px 5px; border-radius: 4px; background: var(
 .signin-tools { display: flex; gap: 10px; align-items: center; justify-self: end; }
 
 /* Listes en lignes : envies, fil d'activité. */
-/* Ludorr's section titles are large headings, not Inkrr's small uppercase labels. */
-.section-title { font: 800 20px/1.2 var(--display); margin: 28px 0 12px; letter-spacing: normal; text-transform: none; color: inherit; }
 .wishes > section:first-child .section-title { margin-top: 0; }
 .rows { display: grid; gap: 6px; list-style: none; padding: 0; margin: 0; }
 .rows > li { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 10px; border-radius: 14px; background: var(--surface); }

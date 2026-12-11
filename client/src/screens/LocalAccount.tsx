@@ -90,7 +90,7 @@ export function LocalAccount() {
   return (
     <>
       {me.isAdmin && (
-        <section className="block account">
+        <section className="surface-block account">
           <h3>{t.inviteTitle}</h3>
           <p className="muted">{t.inviteLead}</p>
           <button type="button" className="btn" onClick={() => void make(t.inviteCreated)}>{t.createInvite}</button>
@@ -105,7 +105,7 @@ export function LocalAccount() {
           {link && <LinkBox link={link} />}
         </section>
       )}
-      <section className="block account">
+      <section className="surface-block account">
         <h3>{t.myPassword}</h3>
         <form className="stack account-form" onSubmit={(e) => void change(e)}>
           <input className="field" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder={t.currentPassword} aria-label={t.currentPassword} autoComplete="current-password" required />

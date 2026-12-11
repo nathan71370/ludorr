@@ -148,7 +148,7 @@ function Account({ provider, link, available, onChange, linked, children }: { pr
   const running = job?.state === 'running';
 
   return (
-    <section className="block account">
+    <section className="surface-block account">
       <h3>{NAMES[provider]}</h3>
       {!available ? <p className="note">{t.notConfigured(NAMES[provider])}</p> : !link ? children : (
         <>
@@ -313,7 +313,7 @@ function PushSetting() {
     action().then(setState).catch(() => setFailed(true)).finally(() => setBusy(false));
   };
   return (
-    <section className="block account">
+    <section className="surface-block account">
       <h3>{t.alerts}</h3>
       <p className="muted">{t.alertsHint}</p>
       {state === 'unsupported' && <p className="note">{t.alertsUnsupported}</p>}
@@ -354,7 +354,7 @@ function McpSetting() {
   );
   if (!state) return null;
   return (
-    <section className="block account">
+    <section className="surface-block account">
       <h3>{t.mcp}</h3>
       <p className="muted">{t.mcpHint}</p>
       {line('address', t.mcpAddress, address)}

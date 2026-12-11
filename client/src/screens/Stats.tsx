@@ -54,47 +54,47 @@ export function StatsView({ stats, href, owner }: { stats: StatsData; href?: (en
         <div><dt>{t.hours}</dt><dd>{totals.steamHours.toLocaleString(locale())}</dd></div>
       </dl>
 
-      <section className="block">
+      <section className="surface-block">
         <h3>{owner ? t.genresOf(owner) : t.myGenres}</h3>
         <Donut slices={stats.byGenre.map((g) => ({ label: genreLabel(g.genre), value: g.played }))} unit={t.gamesPlayed} total={totals.played} />
         <p className="muted hint">{t.genresHint}</p>
       </section>
 
-      <section className="block">
+      <section className="surface-block">
         <h3>{owner ? t.theirFavorites : t.myFavorites}</h3>
         <p className="muted hint">{t.favoritesHint}</p>
         <Bars rows={stats.favoriteGenres.slice(0, 10).map((g) => ({ label: genreLabel(g.genre), value: g.averageRating, note: t.ratedCount(g.rated) }))} max={10} format={rating} />
       </section>
 
-      <section className="block">
+      <section className="surface-block">
         <h3>{owner ? t.theirRatings : t.myRatings}</h3>
         <Columns label={t.perRating} bins={stats.ratingHistogram.map((b) => ({ label: String(b.rating), value: b.count }))} />
       </section>
 
       {stats.byProgress.length > 0 && (
-        <section className="block">
+        <section className="surface-block">
           <h3>{owner ? t.theirProgress : t.byProgress}</h3>
           <Bars rows={stats.byProgress.map((p) => ({ label: progressLabel(p.progress), value: p.games }))} />
         </section>
       )}
 
-      <section className="block">
+      <section className="surface-block">
         <h3>{t.byPlatform}</h3>
         <Bars rows={stats.byPlatform.map((p) => ({ label: platformOf(p.platform).name, value: p.games }))} />
       </section>
 
-      <section className="block">
+      <section className="surface-block">
         <h3>{t.soloOrMulti}</h3>
         <Bars rows={stats.byMode.map((m) => ({ label: modeLabel(m.mode), value: m.games }))} />
       </section>
 
-      <section className="block">
+      <section className="surface-block">
         <h3>{t.byYear}</h3>
         <Columns label={t.perYear} every={span.length > 16 ? 5 : 1} bins={span.map((y) => ({ label: String(y), value: perYear.get(y) ?? 0 }))} />
       </section>
 
       {stats.top.length > 0 && (
-        <section className="block block-wide">
+        <section className="surface-block block-wide">
           <h3>{owner ? t.theirTop : t.myTop}</h3>
           <ol className="top10">
             {stats.top.map((e) => {

@@ -17,7 +17,7 @@ export function Suggestions() {
   useEffect(() => { api.suggestions().then(setList).catch(() => {}); }, []);
   if (!list.length) return null;
   return (
-    <section className="block suggestions">
+    <section className="surface-block suggestions">
       <h3>{t.title}</h3>
       <p className="muted hint">{t.hint}</p>
       <ol className="top10">

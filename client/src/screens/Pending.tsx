@@ -61,7 +61,7 @@ export function Pending() {
         {items.map((p) => {
           const options = searching === p.id && found.length ? found : p.candidates;
           return (
-            <li key={p.id} className="block">
+            <li key={p.id} className="surface-block">
               <p className="pending-title"><PlatformBadge id={p.platform} /><b>{p.title}</b></p>
               {options.length > 0 ? (
                 <ul className="pending-options">

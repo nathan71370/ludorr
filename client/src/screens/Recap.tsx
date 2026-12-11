@@ -70,23 +70,23 @@ export function Recap({ year }: { year?: number }) {
           <div><dt>{t.average}</dt><dd>{totals.averageRating === null ? '–' : formatRating(totals.averageRating)}</dd></div>
         </dl>
         {empty && <div className="empty block-wide"><p>{t.nothing(recap.year)}</p><p className="muted">{t.nothingHint}</p></div>}
-        {recap.best.length > 0 && <section className="block block-wide"><h3>{t.best(recap.year)}</h3><Shelf entries={recap.best} sticker /></section>}
-        {recap.finished.length > 0 && <section className="block block-wide"><h3>{t.finishedList}</h3><Shelf entries={recap.finished} /></section>}
+        {recap.best.length > 0 && <section className="surface-block block-wide"><h3>{t.best(recap.year)}</h3><Shelf entries={recap.best} sticker /></section>}
+        {recap.finished.length > 0 && <section className="surface-block block-wide"><h3>{t.finishedList}</h3><Shelf entries={recap.finished} /></section>}
         {recap.genres.length > 0 && (
-          <section className="block">
+          <section className="surface-block">
             <h3>{t.genres}</h3>
             <p className="muted hint">{t.genresHint}</p>
             <Bars rows={recap.genres.map((g) => ({ label: genreLabel(g.genre), value: g.games }))} />
           </section>
         )}
         {recap.group.length > 0 && (
-          <section className="block">
+          <section className="surface-block">
             <h3>{t.group}</h3>
             <Bars rows={recap.group.map((m) => ({ label: m.pseudo, value: m.rated, note: t.avgOf(formatRating(m.averageRating)) }))} />
           </section>
         )}
         {recap.groupFavorite && (
-          <section className="block recap-fav">
+          <section className="surface-block recap-fav">
             <h3>{t.favorite}</h3>
             <div className="recap-fav-row">
               <span className="row-art"><Cover game={recap.groupFavorite.game} /></span>
