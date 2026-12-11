@@ -4,7 +4,7 @@ import { lang as langStore, msgs, tr, useLang } from './i18n.ts';
 import { toRate } from './libraryView.ts';
 import { go, useRoute, type Route } from './nav.ts';
 import { Notices } from './components/Notices.tsx';
-import { LangToggle, ThemeToggle } from 'inkrr/react';
+import { LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
 import { theme } from './theme.ts';
 import { AddGame } from './screens/AddGame.tsx';
 import { CommonGames } from './screens/Common.tsx';

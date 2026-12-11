@@ -1,8 +1,8 @@
 // French or English. The choice is kept on the device; with no choice, the device language decides (see Inkrr).
 // Each screen file carries its own texts: `const M = msgs({…French…}, {…English…})`, read with `tr(M)`.
 // The whole app remounts when the language changes (see App), so `tr` is read during render with no subscription.
-import { createLang, resolveLang, type Lang } from 'inkrr';
-import { useLang as useStoredLang } from 'inkrr/react';
+import { createLang, resolveLang, type Lang } from '@azrodorza/inkrr';
+import { useLang as useStoredLang } from '@azrodorza/inkrr/react';
 
 export { resolveLang };
 export type { Lang };

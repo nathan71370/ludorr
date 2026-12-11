@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api.ts';
 import { authView, inviteFromHash, type AuthInfo, type AuthView } from '../auth.ts';
-import { LangToggle, ThemeToggle } from 'inkrr/react';
+import { LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
 import { theme } from '../theme.ts';
 import { lang, msgs, tr } from '../i18n.ts';
 
