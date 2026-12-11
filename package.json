@@ -13,5 +13,5 @@
     "typecheck": "npm run typecheck --workspace client && npm run typecheck --workspace server",
     "start": "npm start --workspace server"
   },
-  "engines": { "node": ">=24" }
+  "engines": { "node": ">=26" }
 }

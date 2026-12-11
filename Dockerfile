@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Une seule image : le serveur Hono sert l'API et le build Vite.
 
-FROM node:24-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 WORKDIR /app
 
 # ---- deps (dev incluses, nécessaires au build) ----

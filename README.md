@@ -158,7 +158,7 @@ Each member links their own accounts from their settings (click on your username
 
 ## Development
 
-Node 24. A single container in production: a [Hono](https://hono.dev) server with SQLite (`node:sqlite`), and a React + Vite client.
+Node 26. A single container in production: a [Hono](https://hono.dev) server with SQLite (`node:sqlite`), and a React + Vite client.
 
 ```bash
 npm install
