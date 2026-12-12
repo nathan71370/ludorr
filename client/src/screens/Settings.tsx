@@ -16,7 +16,7 @@ const M = msgs(
     llmGroq2Before: 'Ouvre la page ', llmGroq2Link: 'API Keys', llmGroq2After: ' et clique sur « Create API Key ».', llmGroq3: 'Donne-lui un nom (« Ludorr » par exemple), copie la clé qui commence par gsk_ et colle-la ci-dessous. Elle n’est montrée qu’une fois.',
     llmAnthropicBefore: 'Crée une clé sur ', llmAnthropicAfter: ' (Settings → API keys). Chaque demande est facturée ; le modèle claude-haiku-5-5 coûte bien moins cher et suffit pour une phrase.',
     llmCustomIntro: 'N’importe quel service qui parle l’API « chat completions » d’OpenAI. Donne son adresse https, le modèle et ta clé.',
-    llmKey: 'Clé d’API', llmModel: 'Modèle', llmModelOptional: (def: string) => `Modèle (facultatif, ${def} par défaut)`, llmBaseUrl: 'Adresse du service',
+    llmKey: 'Clé d’API', llmKeepKey: (hint: string) => `Laisse vide pour garder ta clé ${hint}`, llmModel: 'Modèle', llmModelOptional: (def: string) => `Modèle (facultatif, ${def} par défaut)`, llmBaseUrl: 'Adresse du service',
     llmSave: 'Vérifier et enregistrer', llmChecking: 'Vérification…', llmReplace: 'Changer de clé', llmCancel: 'Annuler', llmDelete: 'Supprimer la clé', llmConfirmDelete: 'Supprimer ta clé ? Tes phrases seront de nouveau comprises par mots-clés.',
     llmInPlace: (service: string, hint: string) => `Clé en place : ${service} ${hint}`, llmWithModel: (model: string) => `, modèle ${model}`, llmFailed: 'Ça n’a pas marché. Réessaie.',
     mcp: 'Assistant (serveur MCP)', mcpHint: 'Branche un assistant comme Claude sur ta bibliothèque : il peut la consulter, noter un jeu, en ajouter, régler un temps de jeu. Le jeton ne donne accès qu’à tes jeux.',
@@ -84,7 +84,7 @@ const M = msgs(
     llmGroq2Before: 'Open the ', llmGroq2Link: 'API Keys', llmGroq2After: ' page and click “Create API Key”.', llmGroq3: 'Give it a name (“Ludorr” for instance), copy the key starting with gsk_ and paste it below. It is only shown once.',
     llmAnthropicBefore: 'Create a key on ', llmAnthropicAfter: ' (Settings → API keys). Every request is billed; the claude-haiku-5-5 model is far cheaper and enough for one sentence.',
     llmCustomIntro: 'Any service that speaks the OpenAI “chat completions” API. Give its https address, the model and your key.',
-    llmKey: 'API key', llmModel: 'Model', llmModelOptional: (def) => `Model (optional, ${def} by default)`, llmBaseUrl: 'Service address',
+    llmKey: 'API key', llmKeepKey: (hint) => `Leave empty to keep your key ${hint}`, llmModel: 'Model', llmModelOptional: (def) => `Model (optional, ${def} by default)`, llmBaseUrl: 'Service address',
     llmSave: 'Check and save', llmChecking: 'Checking…', llmReplace: 'Change the key', llmCancel: 'Cancel', llmDelete: 'Delete the key', llmConfirmDelete: 'Delete your key? Your sentences will be read by keywords again.',
     llmInPlace: (service, hint) => `Key in place: ${service} ${hint}`, llmWithModel: (model) => `, model ${model}`, llmFailed: 'That did not work. Try again.',
     mcp: 'Assistant (MCP server)', mcpHint: 'Plug an assistant such as Claude into your library: it can look things up, score a game, add one, set a playtime. The token only gives access to your own games.',
@@ -373,6 +373,8 @@ function LlmKeySetting() {
   };
   // A pasted key says where it comes from: follow it rather than refuse it.
   const typeKey = (v: string) => { setKey(v); if (v.trim().startsWith('gsk_')) setProvider('groq'); else if (v.trim().startsWith('sk-ant-')) setProvider('anthropic'); };
+  // Same service as the key in place: it can be kept, to change only the model.
+  const keeps = state.exists && provider === state.provider;
   const out = (href: string, label: string) => <a className="link" href={href} target="_blank" rel="noreferrer">{label}</a>;
   return (
     <section className="surface-block account">
@@ -387,7 +389,7 @@ function LlmKeySetting() {
           </div>
         </>
       ) : (
-        <form className="stack account-form" onSubmit={(e) => { e.preventDefault(); run(() => api.saveLlmKey({ provider, key: key.trim(), model: model.trim() || undefined, baseUrl: provider === 'custom' ? baseUrl.trim() : undefined })); }}>
+        <form className="stack account-form" onSubmit={(e) => { e.preventDefault(); run(() => api.saveLlmKey({ provider, key: key.trim() || undefined, model: model.trim() || undefined, baseUrl: provider === 'custom' ? baseUrl.trim() : undefined })); }}>
           <label className="stack">{t.llmProvider}
             <select className="field" value={provider} onChange={(e) => setProvider(e.target.value as LlmKeyProvider)}>
               <option value="groq">{t.llmGroq}</option>
@@ -412,11 +414,11 @@ function LlmKeySetting() {
               <input className="field" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" aria-label={t.llmBaseUrl} autoComplete="off" required />
             </>
           )}
-          <input className="field" type="password" value={key} onChange={(e) => typeKey(e.target.value)} placeholder={provider === 'groq' ? 'gsk_…' : provider === 'anthropic' ? 'sk-ant-…' : t.llmKey} aria-label={t.llmKey} autoComplete="off" required />
+          <input className="field" type="password" value={key} onChange={(e) => typeKey(e.target.value)} placeholder={keeps ? t.llmKeepKey(state.hint ?? '') : provider === 'groq' ? 'gsk_…' : provider === 'anthropic' ? 'sk-ant-…' : t.llmKey} aria-label={t.llmKey} autoComplete="off" required={!keeps} />
           <input className="field" value={model} onChange={(e) => setModel(e.target.value)} placeholder={provider === 'custom' ? t.llmModel : t.llmModelOptional(LLM_DEFAULTS[provider])} aria-label={t.llmModel} autoComplete="off" required={provider === 'custom'} />
           {error && <p className="note" role="alert">{error}</p>}
           <div className="pick-actions">
-            <button type="submit" className="btn" disabled={busy || !key.trim()}>{busy ? t.llmChecking : t.llmSave}</button>
+            <button type="submit" className="btn" disabled={busy || (!keeps && !key.trim())}>{busy ? t.llmChecking : t.llmSave}</button>
             {state.exists && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(false); setError(null); }}>{t.llmCancel}</button>}
           </div>
         </form>

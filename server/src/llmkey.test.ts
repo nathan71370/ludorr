@@ -21,6 +21,19 @@ test('a member saves their key: it is tried, encrypted, and never sent back', as
   assert.equal((await r.get('/api/me')).body.features.llm, true);
 });
 
+test('the model can be changed without pasting the key again, but not the service', async () => {
+  const seen: LlmConfig[] = [];
+  const r = rig({ secretKey: 's', llmFactory: (cfg) => { seen.push(cfg); return ok; } });
+  await r.put('/api/llm-key', { key: 'sk-ant-api03-abcdef' });
+  const res = await r.put('/api/llm-key', { provider: 'anthropic', model: 'claude-haiku-5-5' });
+  assert.deepEqual(res.body, { available: true, exists: true, provider: 'anthropic', model: 'claude-haiku-5-5', baseUrl: null, hint: '…cdef' });
+  assert.deepEqual(seen.at(-1), { provider: 'anthropic', apiKey: 'sk-ant-api03-abcdef', model: 'claude-haiku-5-5', baseUrl: null });
+  assert.equal((await r.put('/api/llm-key', { model: '' })).body.model, null);
+  assert.equal((await r.put('/api/llm-key', { provider: 'groq' })).body.error, 'cle_invalide');
+  r.as(2, 'Bob');
+  assert.equal((await r.put('/api/llm-key', { model: 'claude-haiku-5-5' })).body.error, 'cle_invalide');
+});
+
 test('a key serves only its owner', async () => {
   let calls = 0;
   const r = rig({ secretKey: 's', llmFactory: () => ({ interpret: async () => { calls++; return { played: 'never' }; } }) });

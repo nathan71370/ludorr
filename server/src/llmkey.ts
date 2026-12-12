@@ -105,9 +105,14 @@ export function registerLlmKey(app: Hono, ctx: Ctx): void {
   app.put('/api/llm-key', async (c) => {
     if (!ctx.secretKey) return fail(c, 503, 'cle_indisponible', m('Ce serveur ne peut pas garder de clé : il lui manque SECRET_KEY.', 'This server cannot keep a key: SECRET_KEY is missing.'));
     const b = await body(c);
-    const apiKey = typeof b.key === 'string' ? b.key.trim() : '';
+    let apiKey = typeof b.key === 'string' ? b.key.trim() : '';
+    // No key given: keep the one in place, to change only the model (or the address). Never across services.
+    const kept = apiKey ? undefined : rowOf(ctx, viewerOf(c).userId);
+    if (kept && (b.provider === undefined || b.provider === kept.provider)) {
+      try { apiKey = decrypt(kept.secret, ctx.secretKey); } catch { /* unreadable: ask for it again */ }
+    }
     if (apiKey.length < 8 || apiKey.length > 400 || /\s/.test(apiKey)) return fail(c, 400, 'cle_invalide', m('Colle la clé entière, sans espace.', 'Paste the whole key, with no spaces.'));
-    const provider = LLM_PROVIDERS.includes(b.provider as LlmKeyProvider) ? (b.provider as LlmKeyProvider) : guessProvider(apiKey);
+    const provider = LLM_PROVIDERS.includes(b.provider as LlmKeyProvider) ? (b.provider as LlmKeyProvider) : kept ? (kept.provider as LlmKeyProvider) : guessProvider(apiKey);
     if (!provider) return fail(c, 400, 'fournisseur_inconnu', m('Choisis le service d’où vient cette clé.', 'Choose the service this key comes from.'));
     const model = typeof b.model === 'string' && b.model.trim() ? b.model.trim().slice(0, 120) : null;
     let baseUrl: string | null = null;
