@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { rig, DAY, type Rig } from './apptest.ts';
 import { upsertGame } from './games.ts';
 import { keywordInterpreter } from './interpret.ts';
+import { saveLlmKey } from './llmkey.ts';
 import { matches } from './pick.ts';
 import type { Entry, Interpreter, PickFilters } from './types.ts';
 
@@ -13,6 +14,12 @@ async function add(r: Rig, name: string, s: Spec = {}): Promise<number> {
   if (s.rating !== undefined) await r.patch(`/api/entries/${e.id}`, { rating: s.rating });
   if (s.minutes) r.db.prepare('UPDATE ownerships SET playtime_minutes = ? WHERE entry_id = ?').run(s.minutes, e.id);
   return e.id;
+}
+/** An app whose signed-in member (1) has their own key, answered by `interpreter`. */
+function withLlm(interpreter: Interpreter): Rig {
+  const r = rig({ secretKey: 'test', llmFactory: () => interpreter });
+  saveLlmKey(r.ctx, 1, { provider: 'groq', apiKey: 'gsk_test', model: null, baseUrl: null });
+  return r;
 }
 async function library(r: Rig) {
   await add(r, 'Sim récent jamais joué', { genres: ['Simulator'], yearsAgo: 1 });
@@ -117,7 +124,7 @@ test('le vocabulaire est celui de ma bibliothèque', async () => {
 test('une phrase passe par le LLM, qui reçoit le vocabulaire et la date mais aucun nom de jeu', async () => {
   let got: unknown[] = [];
   const interpreter: Interpreter = { interpret: async (...args) => { got = args; return { genres: ['simulator', 'Inconnu'], played: 'never', minRating: 15 } as PickFilters; } };
-  const r = rig({ interpreter });
+  const r = withLlm(interpreter);
   await library(r);
   const res = (await r.post('/api/pick', { sentence: 'une simu jamais jouée' })).body;
   assert.equal(res.source, 'llm');
@@ -128,7 +135,7 @@ test('une phrase passe par le LLM, qui reçoit le vocabulaire et la date mais au
 });
 
 test('si le LLM échoue, les mots-clés prennent le relais', async () => {
-  const r = rig({ interpreter: { interpret: async () => { throw new Error('429'); } } });
+  const r = withLlm({ interpret: async () => { throw new Error('429'); } });
   await library(r);
   const res = await r.post('/api/pick', { sentence: 'un jeu de simulation récent que je n’ai jamais joué' });
   assert.equal(res.status, 200);
@@ -148,7 +155,7 @@ test('sans LLM configuré, une phrase passe par les mots-clés', async () => {
 
 for (const answer of [{}, null, 'bla', [1], { genre: 'Simulator' }, { genres: ['Inexistant'] }]) {
   test(`une réponse du LLM vide de sens (${JSON.stringify(answer)}) laisse la main aux mots-clés`, async () => {
-    const r = rig({ interpreter: { interpret: async () => answer as never } });
+    const r = withLlm({ interpret: async () => answer as never });
     await add(r, 'Sim Multi', { genres: ['Simulator'], modes: ['Multiplayer'] });
     await add(r, 'Solo', { genres: ['Adventure'], modes: ['Single player'] });
     const res = await r.post('/api/pick', { sentence: 'un truc multijoueur de simulation' });
@@ -160,7 +167,7 @@ for (const answer of [{}, null, 'bla', [1], { genre: 'Simulator' }, { genres: ['
 }
 
 test('une note minimale hors de 0–10 est écartée, pas ramenée à 10', async () => {
-  const r = rig({ interpreter: { interpret: async () => ({ minRating: 15, played: 'played' }) as never } });
+  const r = withLlm({ interpret: async () => ({ minRating: 15, played: 'played' }) as never });
   await add(r, 'A', { rating: 6 });
   const res = await r.post('/api/pick', { sentence: 'un jeu déjà joué' });
   assert.deepEqual(res.body.filters, { played: 'played' });

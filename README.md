@@ -22,7 +22,7 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 - **One library for everything**: 41 platforms, from the Game Boy to the Switch 2, with cover art, genres and game modes pulled from IGDB. A game you own on several machines is still a single entry.
 - **Imports**: Steam, Epic Games, PlayStation, Xbox, Nintendo and Meta Quest, with playtime when the service provides it (you can type it in yourself otherwise). Syncing again never touches your scores or reviews, and never brings back a game you removed by hand.
 - **A score out of 10 and a review** for each game, plus a "to rate" queue for the ones you played and never scored.
-- **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence if one is configured; otherwise it falls back to keywords.
+- **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence once you have pasted your own API key in the settings (a free Groq key is enough); otherwise it falls back to keywords.
 - **Where you are with each game**: playing, finished, retired (played a lot, cannot be finished, not playing any more), dropped or to play. A game you played in the last two weeks moves to "playing" by itself after a sync. Plus the average time to finish it (from IGDB), which the pick can use ("something short").
 - **Lists and rankings**: a top 10, games to play in co-op, whatever you like; drag to reorder.
 - **Wishlist**: the games you want but do not own yet, and who among your friends already has them.
@@ -120,13 +120,14 @@ All of them are optional: without a key, the feature that needs it is switched o
 | --- | --- | --- |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | the game database (covers, genres, modes); a free application to create at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) | games are added by name only, no imports |
 | `STEAM_API_KEY` | the Steam import; [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) | no Steam import |
-| `SECRET_KEY` | encrypting linked accounts' tokens in the database; a long random string (`openssl rand -hex 32`) | no Epic or console imports |
-| `LLM_API_KEY` | key of the model that reads the sentence in "What are we playing?": any "OpenAI-compatible" service (Groq by default, free), or Claude with an Anthropic key (`sk-ant-…`) | keyword matching |
-| `LLM_PROVIDER` | `openai` or `anthropic`, to force the choice | guessed from the key |
-| `LLM_BASE_URL` | address of the OpenAI-compatible service (ignored with Claude) | Groq |
-| `LLM_MODEL` | model to use; with Claude, `claude-haiku-5-5` is far cheaper and enough for one sentence | `openai/gpt-oss-20b`, or `claude-opus-5-5` with Claude |
+| `SECRET_KEY` | encrypting linked accounts' tokens and members' API keys in the database; a long random string (`openssl rand -hex 32`) | no Epic or console imports, no language model for "What are we playing?" |
+Never change `SECRET_KEY` once in service: every linked account would have to be linked again, and every API key pasted again.
 
-Never change `SECRET_KEY` once in service: every linked account would have to be linked again.
+### The language model of "What are we playing?"
+
+There is no key for the whole instance: each member pastes their own in **Settings → "What are we playing?" assistant**, so nobody pays for anybody else. The page explains how to get a free one from [Groq](https://console.groq.com/keys) (no credit card); a Claude key (`sk-ant-…`) or any OpenAI-compatible service works too. The key is checked, stored encrypted with `SECRET_KEY`, and only serves its owner's requests. Without a key, the sentence is read by keywords.
+
+Coming from a version that had `LLM_API_KEY` in the environment: the first administrator to open the app after the upgrade inherits that key on their account, once. Then remove `LLM_API_KEY`, `LLM_PROVIDER`, `LLM_BASE_URL` and `LLM_MODEL` from the environment.
 
 ## MCP server
 

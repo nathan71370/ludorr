@@ -14,8 +14,6 @@ import { createPsn } from './psn.ts';
 import { createQuest, QUEST_DOC_IDS } from './quest.ts';
 import { createXbox } from './xbox.ts';
 import { createIgdb } from './igdb.ts';
-import { createAnthropicInterpreter, providerOf } from './anthropic.ts';
-import { createLlmInterpreter } from './interpret.ts';
 import { createLocalAuth, soloAuth } from './local.ts';
 import { authModeFrom } from './mode.ts';
 import { createOidcIdentities, oidcMembers, oidcResolver } from './oidc.ts';
@@ -56,14 +54,6 @@ for (const { user_id } of db.prepare('SELECT DISTINCT user_id FROM entries').all
 }
 const igdbId = env('IGDB_CLIENT_ID'), igdbSecret = env('IGDB_CLIENT_SECRET');
 const igdb = igdbId && igdbSecret ? createIgdb({ clientId: igdbId, clientSecret: igdbSecret }) : undefined;
-const llmKey = env('LLM_API_KEY');
-// Une seule clé : « compatible OpenAI » (Groq par défaut) ou Anthropic, reconnue à son préfixe ou dite par LLM_PROVIDER.
-const llmProvider = llmKey ? providerOf(llmKey, env('LLM_PROVIDER')) : undefined;
-const interpreter = !llmKey
-  ? undefined
-  : llmProvider === 'anthropic'
-    ? createAnthropicInterpreter({ apiKey: llmKey, model: env('LLM_MODEL') ?? 'claude-opus-5-5' })
-    : createLlmInterpreter({ baseUrl: env('LLM_BASE_URL') ?? 'https://api.groq.com/openai/v1', apiKey: llmKey, model: env('LLM_MODEL') ?? 'openai/gpt-oss-20b' });
 const local = authMode === 'local' ? createLocalAuth({ db }) : undefined;
 // The people the provider vouches for, each linked to a local id (see oidc.ts).
 const identities = authMode === 'oidc' ? createOidcIdentities({ db, issuer: oidc?.config.issuer ?? 'dev' }) : undefined;
@@ -77,7 +67,8 @@ const app = createApp({
     xbox: createXbox(),
   },
   igdb,
-  interpreter,
+  // LLM_API_KEY is no longer shared: each member sets their own key. An old one goes to the first administrator, once.
+  legacyLlm: env('LLM_API_KEY') ? { apiKey: env('LLM_API_KEY')!, provider: env('LLM_PROVIDER'), baseUrl: env('LLM_BASE_URL'), model: env('LLM_MODEL') } : undefined,
   // Sans SECRET_KEY, pas de quoi chiffrer les jetons : Epic et les comptes de console restent éteints.
   epic: createEpic(),
   secretKey: env('SECRET_KEY'),
@@ -99,5 +90,5 @@ setTimeout(recaps, 60_000).unref();
 setInterval(recaps, 6 * 3_600_000).unref();
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
-  console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${devUser ? `, DEV_USER=${devUser}` : ''}, IA: ${llmProvider ?? 'non'})`);
+  console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${devUser ? `, DEV_USER=${devUser}` : ''})`);
 });

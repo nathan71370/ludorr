@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import { body, type Ctx } from './app.ts';
 import { viewerOf } from './auth.ts';
+import { interpreterOf } from './llmkey.ts';
 import { fold, KEYWORD_GENRES, KEYWORD_THEMES, keywordInterpreter, sanitizeFilters } from './interpret.ts';
 import { libraryOf } from './library.ts';
 import type { PlatformId } from './platforms.ts';
@@ -79,9 +80,10 @@ export function registerPick(app: Hono, ctx: Ctx): void {
     let raw: unknown = b.filters;
     if (!b.filters && sentence) {
       source = 'keywords';
-      if (ctx.interpreter) {
+      const interpreter = interpreterOf(ctx, viewerOf(c).userId);
+      if (interpreter) {
         try {
-          raw = await ctx.interpreter.interpret(sentence, vocab, today);
+          raw = await interpreter.interpret(sentence, vocab, today);
           source = 'llm';
         } catch (err) {
           console.warn('[ludorr] LLM indisponible, repli sur les mots-clés :', err instanceof Error ? err.message : err);

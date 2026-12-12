@@ -20,6 +20,7 @@ services:
       IGDB_CLIENT_SECRET: "${IGDB_CLIENT_SECRET:-}"
       STEAM_API_KEY: "${STEAM_API_KEY:-}"
       SECRET_KEY: "${SECRET_KEY:-}"
+      # Deprecated (see compose.yaml): handed once to the first administrator, then to be removed.
       LLM_BASE_URL: "${LLM_BASE_URL:-https://api.groq.com/openai/v1}"
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_MODEL: "${LLM_MODEL:-}"

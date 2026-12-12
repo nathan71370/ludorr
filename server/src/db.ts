@@ -190,6 +190,8 @@ export function openDb(path: string): DatabaseSync {
   if (!has('notifications', 'data')) db.exec('ALTER TABLE notifications ADD COLUMN data TEXT');
   if (!has('entries', 'auto_played_at')) db.exec('ALTER TABLE entries ADD COLUMN auto_played_at INTEGER');
   db.exec('CREATE TABLE IF NOT EXISTS mcp_tokens (user_id INTEGER PRIMARY KEY, pseudo TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, last_used_at INTEGER)');
+  // Each member's own key for the model that reads "What are we playing?"; secret is encrypted.
+  db.exec('CREATE TABLE IF NOT EXISTS llm_keys (user_id INTEGER PRIMARY KEY, provider TEXT NOT NULL, secret TEXT NOT NULL, model TEXT, base_url TEXT, updated_at INTEGER NOT NULL)');
   progressFromPlaytime(db);
   return db;
 }

@@ -27,7 +27,8 @@ services:
       STEAM_API_KEY: "${STEAM_API_KEY:-}"
       # Chiffre les jetons des comptes reliés (Epic, PlayStation, Nintendo, Xbox, Meta Quest). Ne jamais la changer ensuite.
       SECRET_KEY: "${SECRET_KEY:-}"
-      # « À quoi on joue ? » : n'importe quel service « compatible OpenAI ». Sans clé, lecture par mots-clés.
+      # Deprecated: each member now pastes their own key in the settings. A key still set here is handed once
+      # to the first administrator who opens the app; then remove these four variables.
       LLM_BASE_URL: "${LLM_BASE_URL:-https://api.groq.com/openai/v1}"
       LLM_PROVIDER: "${LLM_PROVIDER:-}"
       LLM_API_KEY: "${LLM_API_KEY:-}"

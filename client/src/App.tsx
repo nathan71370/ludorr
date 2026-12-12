@@ -22,7 +22,7 @@ import { SignIn } from './screens/SignIn.tsx';
 import { Stats } from './screens/Stats.tsx';
 import { ToRate } from './screens/ToRate.tsx';
 import { Wishes } from './screens/Wishes.tsx';
-import { libraryStore, MeContext, useLibrary } from './state.ts';
+import { libraryStore, ME_CHANGED, MeContext, useLibrary } from './state.ts';
 import type { Me } from './types.ts';
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -108,6 +108,9 @@ export function App() {
   useEffect(() => {
     api.me().then(setMe).catch((err) => (err instanceof ApiError && err.status === 401 ? setSignedOut(true) : setFailed(true)));
     void libraryStore.getState().load();
+    const again = () => { api.me().then(setMe).catch(() => {}); };
+    window.addEventListener(ME_CHANGED, again);
+    return () => window.removeEventListener(ME_CHANGED, again);
   }, []);
   useEffect(() => {
     if (!error) return;

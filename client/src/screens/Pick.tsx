@@ -20,6 +20,7 @@ const M = msgs(
     lessThan: (time: string) => `Moins de ${time} de jeu`, quoted: (text: string) => `« ${text} »`,
     failed: 'La pioche a échoué. Réessaie.', ask: 'De quoi as-tu envie ?', searching: 'Je cherche', find: 'Trouver un jeu', surprise: 'Surprends-moi',
     keywordsNote: 'Sans assistant configuré, la phrase est comprise par mots-clés : « multijoueur », « récent », « jamais joué », un genre, une plateforme.',
+    keyInvite: 'Pour qu’elle soit vraiment comprise, ajoute ta propre clé (gratuite) dans les ', keyInviteLink: 'réglages', keyInviteEnd: '.',
     understood: 'J’ai compris :', noCriteria: 'Aucun critère : je pioche dans toute ta bibliothèque.', removeCriterion: (label: string) => `Retirer le critère ${label}`,
     byKeywords: '(compris par mots-clés, l’assistant n’a pas répondu)', adjust: 'Ajuster les critères', genres: 'Genres', mode: 'Mode de jeu', platforms: 'Plateformes', playedQ: 'Déjà joué ?',
     youNever: 'Tu n’y as jamais joué.', youPlayedFor: (time: string) => `Tu y as joué ${time}.`, youPlayed: 'Tu y as déjà joué.',
@@ -36,6 +37,7 @@ const M = msgs(
     lessThan: (time) => `Less than ${time} played`, quoted: (text) => `“${text}”`,
     failed: 'The draw failed. Try again.', ask: 'What are you in the mood for?', searching: 'Searching', find: 'Find a game', surprise: 'Surprise me',
     keywordsNote: 'With no assistant set up, your sentence is read by keywords: “multiplayer”, “recent”, “never played”, a genre, a platform.',
+    keyInvite: 'To have it really understood, add your own (free) key in the ', keyInviteLink: 'settings', keyInviteEnd: '.',
     understood: 'I understood:', noCriteria: 'No criteria: I’m drawing from your whole library.', removeCriterion: (label) => `Remove the criterion ${label}`,
     byKeywords: '(read by keywords, the assistant didn’t answer)', adjust: 'Adjust the criteria', genres: 'Genres', mode: 'Game mode', platforms: 'Platforms', playedQ: 'Already played?',
     youNever: 'You’ve never played it.', youPlayedFor: (time) => `You’ve played it for ${time}.`, youPlayed: 'You’ve already played it.',
@@ -129,7 +131,7 @@ export function Pick() {
           <button type="button" className="chip" onClick={() => withFilters({})}>{t.surprise}</button>
         </div>
       )}
-      {!me.features.llm && !result && <p className="note">{t.keywordsNote}</p>}
+      {!me.features.llm && !result && <p className="note">{t.keywordsNote}{me.features.llmKeys && <> {t.keyInvite}<a className="link" href="#/reglages">{t.keyInviteLink}</a>{t.keyInviteEnd}</>}</p>}
       {!result && me.authMode !== 'none' && <Suggestions />}
       {error && <p className="note" role="alert">{error}</p>}
 

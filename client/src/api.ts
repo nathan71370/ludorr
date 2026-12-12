@@ -96,6 +96,9 @@ export const api = {
   mcpToken: () => call<McpTokenState>('GET', '/api/mcp/token'),
   createMcpToken: () => call<McpTokenState & { token: string }>('POST', '/api/mcp/token'),
   deleteMcpToken: () => call<McpTokenState>('DELETE', '/api/mcp/token'),
+  llmKey: () => call<LlmKeyState>('GET', '/api/llm-key'),
+  saveLlmKey: (k: { provider: LlmKeyProvider; key: string; model?: string; baseUrl?: string }) => call<LlmKeyState>('PUT', '/api/llm-key', k),
+  deleteLlmKey: () => call<LlmKeyState>('DELETE', '/api/llm-key'),
   pushKey: () => call<{ publicKey: string }>('GET', '/api/push/key'),
   pushSubscribe: (sub: { endpoint: string; keys: { p256dh: string; auth: string } }) => call<{ ok: true }>('POST', '/api/push/subscribe', sub),
   pushUnsubscribe: (endpoint: string) => call<{ ok: true }>('POST', '/api/push/unsubscribe', { endpoint }),
@@ -107,4 +110,6 @@ export const api = {
 };
 export type Api = typeof api;
 
+export type LlmKeyProvider = 'groq' | 'anthropic' | 'custom';
+export type LlmKeyState = { available: boolean; exists: boolean; provider: LlmKeyProvider | null; model: string | null; baseUrl: string | null; hint: string | null };
 export type McpTokenState = { exists: boolean; createdAt: number | null; lastUsedAt: number | null };

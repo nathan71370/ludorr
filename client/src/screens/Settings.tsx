@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, ApiError, type McpTokenState } from '../api.ts';
+import { api, ApiError, type LlmKeyProvider, type LlmKeyState, type McpTokenState } from '../api.ts';
 import { locale, msgs, tr } from '../i18n.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../push.ts';
-import { libraryStore, useMe } from '../state.ts';
+import { libraryStore, refreshMe, useMe } from '../state.ts';
 import { LocalAccount } from './LocalAccount.tsx';
 import type { LinkInfo, Provider, SyncJob } from '../types.ts';
 
 const M = msgs(
   {
+    llm: 'Assistant de « À quoi on joue ? »', llmHint: 'Avec une clé d’API, ta phrase est comprise par un modèle de langage plutôt que par mots-clés. Chacun utilise sa propre clé : elle est gardée chiffrée et ne sert qu’à tes demandes. Le modèle ne reçoit que ta phrase et la liste des genres et plateformes, jamais tes jeux.',
+    llmUnavailable: 'Ce serveur ne peut pas garder de clé : il lui manque SECRET_KEY.',
+    llmProvider: 'Service', llmGroq: 'Groq (gratuit)', llmAnthropic: 'Claude (Anthropic, payant)', llmCustom: 'Autre service compatible OpenAI',
+    llmGroqIntro: 'Groq offre une clé gratuite, sans carte bancaire, largement suffisante ici :',
+    llmGroq1Before: 'Crée un compte sur ', llmGroq1After: ' (une adresse e-mail ou un compte Google suffit).',
+    llmGroq2Before: 'Ouvre la page ', llmGroq2Link: 'API Keys', llmGroq2After: ' et clique sur « Create API Key ».', llmGroq3: 'Donne-lui un nom (« Ludorr » par exemple), copie la clé qui commence par gsk_ et colle-la ci-dessous. Elle n’est montrée qu’une fois.',
+    llmAnthropicBefore: 'Crée une clé sur ', llmAnthropicAfter: ' (Settings → API keys). Chaque demande est facturée ; le modèle claude-haiku-5-5 coûte bien moins cher et suffit pour une phrase.',
+    llmCustomIntro: 'N’importe quel service qui parle l’API « chat completions » d’OpenAI. Donne son adresse https, le modèle et ta clé.',
+    llmKey: 'Clé d’API', llmModel: 'Modèle', llmModelOptional: (def: string) => `Modèle (facultatif, ${def} par défaut)`, llmBaseUrl: 'Adresse du service',
+    llmSave: 'Vérifier et enregistrer', llmChecking: 'Vérification…', llmReplace: 'Changer de clé', llmCancel: 'Annuler', llmDelete: 'Supprimer la clé', llmConfirmDelete: 'Supprimer ta clé ? Tes phrases seront de nouveau comprises par mots-clés.',
+    llmInPlace: (service: string, hint: string) => `Clé en place : ${service} ${hint}`, llmWithModel: (model: string) => `, modèle ${model}`, llmFailed: 'Ça n’a pas marché. Réessaie.',
     mcp: 'Assistant (serveur MCP)', mcpHint: 'Branche un assistant comme Claude sur ta bibliothèque : il peut la consulter, noter un jeu, en ajouter, régler un temps de jeu. Le jeton ne donne accès qu’à tes jeux.',
     mcpAddress: 'Adresse du serveur', mcpCreate: 'Créer un jeton', mcpRenew: 'Refaire le jeton', mcpDelete: 'Supprimer le jeton', mcpCopy: 'Copier', mcpCopied: 'Copié',
     mcpOnce: 'Copie ce jeton maintenant : il ne sera plus affiché. Garde-le pour toi, il vaut un mot de passe.', mcpToken: 'Ton jeton', mcpCommand: 'Pour Claude Code, lance cette commande :',
@@ -65,6 +76,17 @@ const M = msgs(
     questLabel: 'Jeton Meta',
   },
   {
+    llm: '“What are we playing?” assistant', llmHint: 'With an API key, your sentence is read by a language model instead of keywords. Everyone uses their own key: it is stored encrypted and only serves your own requests. The model only receives your sentence and the list of genres and platforms, never your games.',
+    llmUnavailable: 'This server cannot keep a key: SECRET_KEY is missing.',
+    llmProvider: 'Service', llmGroq: 'Groq (free)', llmAnthropic: 'Claude (Anthropic, paid)', llmCustom: 'Another OpenAI-compatible service',
+    llmGroqIntro: 'Groq gives a free key, with no credit card, which is plenty here:',
+    llmGroq1Before: 'Create an account on ', llmGroq1After: ' (an email address or a Google account is enough).',
+    llmGroq2Before: 'Open the ', llmGroq2Link: 'API Keys', llmGroq2After: ' page and click “Create API Key”.', llmGroq3: 'Give it a name (“Ludorr” for instance), copy the key starting with gsk_ and paste it below. It is only shown once.',
+    llmAnthropicBefore: 'Create a key on ', llmAnthropicAfter: ' (Settings → API keys). Every request is billed; the claude-haiku-5-5 model is far cheaper and enough for one sentence.',
+    llmCustomIntro: 'Any service that speaks the OpenAI “chat completions” API. Give its https address, the model and your key.',
+    llmKey: 'API key', llmModel: 'Model', llmModelOptional: (def) => `Model (optional, ${def} by default)`, llmBaseUrl: 'Service address',
+    llmSave: 'Check and save', llmChecking: 'Checking…', llmReplace: 'Change the key', llmCancel: 'Cancel', llmDelete: 'Delete the key', llmConfirmDelete: 'Delete your key? Your sentences will be read by keywords again.',
+    llmInPlace: (service, hint) => `Key in place: ${service} ${hint}`, llmWithModel: (model) => `, model ${model}`, llmFailed: 'That did not work. Try again.',
     mcp: 'Assistant (MCP server)', mcpHint: 'Plug an assistant such as Claude into your library: it can look things up, score a game, add one, set a playtime. The token only gives access to your own games.',
     mcpAddress: 'Server address', mcpCreate: 'Create a token', mcpRenew: 'Make a new token', mcpDelete: 'Delete the token', mcpCopy: 'Copy', mcpCopied: 'Copied',
     mcpOnce: 'Copy this token now: it will not be shown again. Keep it to yourself, it is as good as a password.', mcpToken: 'Your token', mcpCommand: 'For Claude Code, run this command:',
@@ -292,6 +314,7 @@ export function Settings() {
         </form>
       </Account>
 
+      <LlmKeySetting />
       <McpSetting />
 
       {me.authMode === 'local' && <LocalAccount />}
@@ -322,6 +345,82 @@ function PushSetting() {
       {state === 'off' && <button type="button" className="btn" disabled={busy} onClick={() => run(enablePush)}>{t.alertsOn}</button>}
       {state === 'on' && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => run(disablePush)}>{t.alertsOff}</button>}
       {failed && <p className="note" role="alert">{t.alertsFailed}</p>}
+    </section>
+  );
+}
+
+const LLM_DEFAULTS = { groq: 'openai/gpt-oss-20b', anthropic: 'claude-opus-5-5' } as const;
+
+/** The member's own key for the model that reads "What are we playing?". Never shown again once saved. */
+function LlmKeySetting() {
+  const t = tr(M);
+  const [state, setState] = useState<LlmKeyState | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [provider, setProvider] = useState<LlmKeyProvider>('groq');
+  const [key, setKey] = useState('');
+  const [model, setModel] = useState('');
+  const [baseUrl, setBaseUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.llmKey().then(setState).catch(() => {}); }, []);
+  if (!state) return null;
+  const names: Record<LlmKeyProvider, string> = { groq: 'Groq', anthropic: 'Claude', custom: state.baseUrl ?? t.llmCustom };
+  const run = (action: () => Promise<LlmKeyState>) => {
+    setBusy(true);
+    setError(null);
+    action().then((s) => { setState(s); setEditing(false); setKey(''); setModel(''); setBaseUrl(''); refreshMe(); })
+      .catch((err) => setError(err instanceof ApiError ? err.message : t.llmFailed)).finally(() => setBusy(false));
+  };
+  // A pasted key says where it comes from: follow it rather than refuse it.
+  const typeKey = (v: string) => { setKey(v); if (v.trim().startsWith('gsk_')) setProvider('groq'); else if (v.trim().startsWith('sk-ant-')) setProvider('anthropic'); };
+  const out = (href: string, label: string) => <a className="link" href={href} target="_blank" rel="noreferrer">{label}</a>;
+  return (
+    <section className="surface-block account">
+      <h3>{t.llm}</h3>
+      <p className="muted">{t.llmHint}</p>
+      {!state.available ? <p className="note">{t.llmUnavailable}</p> : state.exists && !editing ? (
+        <>
+          <p>{t.llmInPlace(names[state.provider ?? 'custom'], state.hint ?? '')}{state.model ? t.llmWithModel(state.model) : ''}</p>
+          <div className="pick-actions">
+            <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(true); setProvider(state.provider ?? 'groq'); setModel(state.model ?? ''); setBaseUrl(state.baseUrl ?? ''); }}>{t.llmReplace}</button>
+            <button type="button" className="link danger" disabled={busy} onClick={() => { if (confirm(t.llmConfirmDelete)) run(api.deleteLlmKey); }}>{t.llmDelete}</button>
+          </div>
+        </>
+      ) : (
+        <form className="stack account-form" onSubmit={(e) => { e.preventDefault(); run(() => api.saveLlmKey({ provider, key: key.trim(), model: model.trim() || undefined, baseUrl: provider === 'custom' ? baseUrl.trim() : undefined })); }}>
+          <label className="stack">{t.llmProvider}
+            <select className="field" value={provider} onChange={(e) => setProvider(e.target.value as LlmKeyProvider)}>
+              <option value="groq">{t.llmGroq}</option>
+              <option value="anthropic">{t.llmAnthropic}</option>
+              <option value="custom">{t.llmCustom}</option>
+            </select>
+          </label>
+          {provider === 'groq' && (
+            <>
+              <p>{t.llmGroqIntro}</p>
+              <ol className="steps">
+                <li>{t.llmGroq1Before}{out('https://console.groq.com', 'console.groq.com')}{t.llmGroq1After}</li>
+                <li>{t.llmGroq2Before}{out('https://console.groq.com/keys', t.llmGroq2Link)}{t.llmGroq2After}</li>
+                <li>{t.llmGroq3}</li>
+              </ol>
+            </>
+          )}
+          {provider === 'anthropic' && <p>{t.llmAnthropicBefore}{out('https://platform.claude.com/settings/keys', 'platform.claude.com')}{t.llmAnthropicAfter}</p>}
+          {provider === 'custom' && (
+            <>
+              <p>{t.llmCustomIntro}</p>
+              <input className="field" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" aria-label={t.llmBaseUrl} autoComplete="off" required />
+            </>
+          )}
+          <input className="field" type="password" value={key} onChange={(e) => typeKey(e.target.value)} placeholder={provider === 'groq' ? 'gsk_…' : provider === 'anthropic' ? 'sk-ant-…' : t.llmKey} aria-label={t.llmKey} autoComplete="off" required />
+          <input className="field" value={model} onChange={(e) => setModel(e.target.value)} placeholder={provider === 'custom' ? t.llmModel : t.llmModelOptional(LLM_DEFAULTS[provider])} aria-label={t.llmModel} autoComplete="off" required={provider === 'custom'} />
+          {error && <p className="note" role="alert">{error}</p>}
+          <div className="pick-actions">
+            <button type="submit" className="btn" disabled={busy || !key.trim()}>{busy ? t.llmChecking : t.llmSave}</button>
+            {state.exists && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => { setEditing(false); setError(null); }}>{t.llmCancel}</button>}
+          </div>
+        </form>
+      )}
     </section>
   );
 }

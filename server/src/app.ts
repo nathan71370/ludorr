@@ -12,6 +12,7 @@ import { registerLists } from './lists.ts';
 import { registerNotifications } from './notifications.ts';
 import type { PushSender } from './push.ts';
 import { registerVotes } from './votes.ts';
+import { adoptInstanceKey, hasLlmKey, registerLlmKey, type LegacyLlm, type LlmConfig } from './llmkey.ts';
 import { mountMcp, registerMcpTokens } from './mcp.ts';
 import { registerRecap } from './recap.ts';
 import { registerSocial } from './social.ts';
@@ -44,14 +45,17 @@ export interface AppOptions {
   epic?: Epic;
   /** comptes de console : PlayStation, Xbox, Nintendo, Meta Quest */
   accounts?: Partial<Record<Provider, AccountSource>>;
-  interpreter?: Interpreter;
+  /** builds the interpreter of a member from their stored key; tests pass a fake */
+  llmFactory?: (cfg: LlmConfig) => Interpreter;
+  /** the instance-wide key of earlier versions, handed once to the first administrator */
+  legacyLlm?: LegacyLlm;
   secretKey?: string;
   /** envoi des alertes sur les téléphones ; absent : pas d'alertes, seulement la cloche */
   push?: PushSender;
 }
 
 /** Ce que reçoivent les modules de routes. */
-export type Ctx = Required<Pick<AppOptions, 'db' | 'now' | 'random'>> & Pick<AppOptions, 'igdb' | 'steam' | 'epic' | 'accounts' | 'interpreter' | 'secretKey' | 'push' | 'publicOrigin'> & {
+export type Ctx = Required<Pick<AppOptions, 'db' | 'now' | 'random'>> & Pick<AppOptions, 'igdb' | 'steam' | 'epic' | 'accounts' | 'llmFactory' | 'legacyLlm' | 'secretKey' | 'push' | 'publicOrigin'> & {
   /** membres de l'app par identifiant ; `null` si le service d'identité ne répond pas */
   group(c: Context): Promise<Map<number, Member> | null>;
   /**
@@ -116,7 +120,7 @@ export function createApp(opts: AppOptions): Hono {
   };
   const ctx: Ctx = {
     db, now, random,
-    igdb: opts.igdb, steam: opts.steam, epic: opts.epic, accounts: opts.accounts, interpreter: opts.interpreter, secretKey: opts.secretKey, push: opts.push, publicOrigin,
+    igdb: opts.igdb, steam: opts.steam, epic: opts.epic, accounts: opts.accounts, llmFactory: opts.llmFactory, legacyLlm: opts.legacyLlm, secretKey: opts.secretKey, push: opts.push, publicOrigin,
     group,
     async target(c) {
       const me = viewerOf(c).userId;
@@ -135,6 +139,7 @@ export function createApp(opts: AppOptions): Hono {
 
   app.get('/api/me', (c) => {
     const v = viewerOf(c);
+    adoptInstanceKey(ctx, v);
     const me: Me = {
       userId: v.userId,
       pseudo: v.pseudo,
@@ -143,7 +148,7 @@ export function createApp(opts: AppOptions): Hono {
       logoutHref,
       authMode,
       features: {
-        igdb: !!ctx.igdb, steam: !!ctx.steam && !!ctx.igdb, epic: !!ctx.epic && !!ctx.igdb && !!ctx.secretKey, llm: !!ctx.interpreter,
+        igdb: !!ctx.igdb, steam: !!ctx.steam && !!ctx.igdb, epic: !!ctx.epic && !!ctx.igdb && !!ctx.secretKey, llm: hasLlmKey(ctx, v.userId), llmKeys: !!ctx.secretKey,
         psn: account('psn'), xbox: account('xbox'), nintendo: account('nintendo'), quest: account('quest'),
       },
       epicLoginUrl: ctx.epic?.loginUrl ?? null,
@@ -182,4 +187,4 @@ const CTX = new WeakMap<Hono, Ctx>();
 /** Le contexte d'une application montée : pour les tâches de fond et les tests. */
 export const ctxOf = (app: Hono): Ctx => CTX.get(app)!;
 
-const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications, registerVotes, registerMcpTokens];
+const ROUTES: ((app: Hono, ctx: Ctx) => void)[] = [registerLibrary, registerGames, registerSync, registerStats, registerPick, registerSocial, registerRecap, registerLists, registerNotifications, registerVotes, registerMcpTokens, registerLlmKey];

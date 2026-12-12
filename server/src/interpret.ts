@@ -166,15 +166,16 @@ export function createLlmInterpreter({ baseUrl, apiKey, model, fetch: f = fetch,
       const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('le LLM ne répond pas')); }, timeoutMs); });
       try {
         const res = await Promise.race([
+          // Room for a reasoning model to think before it answers: with too little, Groq returns an empty, invalid JSON (400).
           f(url, {
             method: 'POST',
             signal: controller.signal,
             headers: { 'content-type': 'application/json', Authorization: `Bearer ${apiKey}` },
-            body: JSON.stringify({ model, temperature: 0, max_tokens: 400, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: systemPrompt(vocab, today) }, { role: 'user', content: sentence }] }),
+            body: JSON.stringify({ model, temperature: 0, max_tokens: 2000, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: systemPrompt(vocab, today) }, { role: 'user', content: sentence }] }),
           }),
           timeout,
         ]);
-        if (!res.ok) throw new Error(`le LLM a répondu ${res.status}`);
+        if (!res.ok) throw new Error(`le LLM a répondu ${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`);
         const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
         return JSON.parse(data.choices?.[0]?.message?.content ?? '') as PickFilters;
       } finally {

@@ -23,7 +23,7 @@ test('/api/me décrit le membre et les fonctions disponibles', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.userId, 1);
   assert.equal(res.body.pseudo, 'Camille');
-  assert.deepEqual(res.body.features, { igdb: false, steam: false, epic: false, llm: false, psn: false, xbox: false, nintendo: false, quest: false });
+  assert.deepEqual(res.body.features, { igdb: false, steam: false, epic: false, llm: false, llmKeys: false, psn: false, xbox: false, nintendo: false, quest: false });
 });
 
 test('les plateformes : boutiques PC puis consoles par marque, dans un ordre fixe', () => {
