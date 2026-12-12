@@ -3,9 +3,9 @@ import { PLATFORMS, type Entry, type Ownership, type PlatformId, type Progress }
 export type Status = 'all' | 'never' | 'played' | 'toRate' | 'rated';
 export type Owned = 'all' | 'owned' | 'gone';
 export type Sort = 'name' | 'rating' | 'added' | 'release' | 'playtime';
-export type Filters = { q: string; platforms: PlatformId[]; genres: string[]; status: Status; owned: Owned; progress: Progress[] };
+export type Filters = { q: string; platforms: PlatformId[]; genres: string[]; status: Status; owned: Owned; progress: Progress[]; sagas: string[] };
 
-export const DEFAULT_FILTERS: Filters = { q: '', platforms: [], genres: [], status: 'all', owned: 'all', progress: [] };
+export const DEFAULT_FILTERS: Filters = { q: '', platforms: [], genres: [], status: 'all', owned: 'all', progress: [], sagas: [] };
 
 /** Minuscules, sans accents, espaces réduits : pour comparer ce que tape quelqu'un. */
 export function fold(s: string): string {
@@ -29,6 +29,7 @@ function matches(e: Entry, f: Filters, q: string): boolean {
   if (f.status === 'toRate' && !(e.played && e.rating === null)) return false;
   if (f.status === 'rated' && e.rating === null) return false;
   if (f.progress.length && !(e.progress && f.progress.includes(e.progress))) return false;
+  if (f.sagas.length && !(e.game.sagas ?? []).some((s) => f.sagas.includes(s))) return false;
   if (f.owned === 'owned' && isGone(e)) return false;
   if (f.owned === 'gone' && !isGone(e)) return false;
   return true;
@@ -64,4 +65,12 @@ export function genresOf(library: Entry[]): string[] {
   const count = new Map<string, number>();
   for (const e of library) for (const g of e.game.genres) count.set(g, (count.get(g) ?? 0) + 1);
   return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+}
+
+export type SagaCount = { name: string; count: number };
+/** Sagas worth offering as a filter: those carried by at least two games of the library, by name. */
+export function sagasOf(library: Entry[]): SagaCount[] {
+  const count = new Map<string, number>();
+  for (const e of library) for (const s of new Set(e.game.sagas ?? [])) count.set(s, (count.get(s) ?? 0) + 1);
+  return [...count.entries()].filter(([, n]) => n >= 2).map(([name, n]) => ({ name, count: n })).sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
 }

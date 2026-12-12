@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { FilterBar } from '../components/FilterBar.tsx';
 import { GameGrid } from '../components/GameGrid.tsx';
 import { msgs, tr } from '../i18n.ts';
-import { applyView, DEFAULT_FILTERS, genresOf, type Filters, type Sort } from '../libraryView.ts';
+import { applyView, DEFAULT_FILTERS, genresOf, sagasOf, type Filters, type Sort } from '../libraryView.ts';
 import { PLATFORMS, type Entry, type PlatformId } from '../types.ts';
 
 const M = msgs(
@@ -23,6 +23,7 @@ export function LibraryView({ entries, filters, sort, onFilters, onSort, href, e
   const t = tr(M);
   const shown = useMemo(() => applyView(entries, filters, sort), [entries, filters, sort]);
   const genres = useMemo(() => genresOf(entries), [entries]);
+  const sagas = useMemo(() => sagasOf(entries), [entries]);
   const platforms = useMemo(() => {
     const used = new Set(entries.flatMap((e) => e.ownerships.map((o) => o.platform)));
     return PLATFORMS.map((p) => p.id as PlatformId).filter((id) => used.has(id));
@@ -31,7 +32,7 @@ export function LibraryView({ entries, filters, sort, onFilters, onSort, href, e
   if (!entries.length) return <div className="empty">{empty}</div>;
   return (
     <>
-      <FilterBar filters={filters} sort={sort} count={shown.length} total={entries.length} platforms={platforms} genres={genres} onFilters={onFilters} onSort={onSort} />
+      <FilterBar filters={filters} sort={sort} count={shown.length} total={entries.length} platforms={platforms} genres={genres} sagas={sagas} onFilters={onFilters} onSort={onSort} />
       {shown.length ? <GameGrid entries={shown} href={href} /> : (
         <div className="empty">
           <p>{t.noMatch}</p>

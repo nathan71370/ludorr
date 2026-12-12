@@ -125,6 +125,20 @@ Job Simulator|448280|2016|sim,ind|s|com|quest
 Moss|846470|2018|adv,puz,pla|s|fan|quest
 `.trim().split('\n');
 
+/** Sagas of the demo games, written by hand the way the game database gives them: series first, then franchise. */
+const SAGAS: Record<string, string[]> = {
+  'Hades': ['Hades'], 'Hades II': ['Hades'],
+  'Portal 2': ['Portal'], 'Half-Life 2': ['Half-Life'], 'Half-Life: Alyx': ['Half-Life'],
+  'Elden Ring': ['Souls'], 'Dark Souls III': ['Dark Souls', 'Souls'], 'Bloodborne': ['Souls'], 'Sekiro: Shadows Die Twice': ['Souls'],
+  'Grand Theft Auto V': ['Grand Theft Auto'], 'Grand Theft Auto: Vice City Stories': ['Grand Theft Auto'],
+  'Monster Hunter: World': ['Monster Hunter'], 'Monster Hunter Freedom Unite': ['Monster Hunter'],
+  'The Legend of Zelda: Breath of the Wild': ['The Legend of Zelda'], 'The Legend of Zelda: Tears of the Kingdom': ['The Legend of Zelda'],
+  'Mario Kart 8 Deluxe': ['Mario Kart', 'Mario'], 'Mario Kart World': ['Mario Kart', 'Mario'],
+  'Super Mario Odyssey': ['Super Mario', 'Mario'], 'New Super Mario Bros.': ['Super Mario', 'Mario'],
+  'Pokémon Platinum': ['Pokémon'], 'Pokémon GO': ['Pokémon'],
+  'Diablo IV': ['Diablo'], 'World of Warcraft': ['Warcraft'], 'Hearthstone': ['Warcraft'],
+};
+
 /** Générateur déterministe : la démo est identique d'une exécution à l'autre. */
 function rng(seed: number): () => number {
   let s = seed >>> 0;
@@ -146,6 +160,7 @@ export function seed(db: DatabaseSync, userIds: number[], now = Date.now()): num
       modes: modes.split(',').map((m) => M[m]),
       themes: themes.split(',').map((t) => T[t]),
       summary: null,
+      sagas: SAGAS[name] ?? [],
     }, now);
     return { id, platform: platform as PlatformId, app };
   });
