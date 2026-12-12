@@ -5,7 +5,8 @@ import type { Igdb, IgdbGame } from './types.ts';
 export class IgdbUnavailableError extends Error {}
 
 const API = 'https://api.igdb.com/v4';
-const FIELDS = 'fields name, cover.image_id, first_release_date, genres.name, themes.name, game_modes.name, summary, platforms;';
+const FIELDS = 'fields name, cover.image_id, first_release_date, genres.name, themes.name, game_modes.name, summary, platforms, collections.name, franchises.name, franchise.name;';
+const SAGA_FIELDS = 'fields collections.name, franchises.name, franchise.name;';
 /** Écart entre deux appels : un peu plus de 250 ms, pour rester sous 4 par seconde. */
 const SPACING_MS = 260;
 const STEAM_SOURCE = 1;
@@ -20,7 +21,25 @@ const PLATFORM_HINTS: Record<number, PlatformId> = {
   384: 'quest', 386: 'quest', 471: 'quest', 39: 'ios', 34: 'android',
 };
 
-type Raw = { id: number; name?: string; cover?: { image_id?: string }; first_release_date?: number; genres?: { name: string }[]; themes?: { name: string }[]; game_modes?: { name: string }[]; summary?: string; platforms?: number[] };
+type RawSagas = { collections?: { name?: string }[]; franchises?: { name?: string }[]; franchise?: { name?: string } };
+type Raw = RawSagas & { id: number; name?: string; cover?: { image_id?: string }; first_release_date?: number; genres?: { name: string }[]; themes?: { name: string }[]; game_modes?: { name: string }[]; summary?: string; platforms?: number[] };
+
+/**
+ * The sagas of a game: its series, then its franchises, as the game database attaches them to this very game.
+ * Same name written twice (case, accents) is kept once, first spelling wins. Nothing is guessed from titles.
+ */
+export function sagaNames(r: RawSagas): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const x of [...(r.collections ?? []), ...(r.franchises ?? []), ...(r.franchise ? [r.franchise] : [])]) {
+    const name = typeof x?.name === 'string' ? x.name.replace(/\s+/g, ' ').trim() : '';
+    const key = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
 
 function toGame(r: Raw): IgdbGame {
   const names = (l?: { name: string }[]) => (l ?? []).map((x) => x.name).filter(Boolean);
@@ -33,6 +52,7 @@ function toGame(r: Raw): IgdbGame {
     themes: names(r.themes),
     modes: names(r.game_modes),
     summary: r.summary ?? null,
+    sagas: sagaNames(r),
     platformHints: [...new Set((r.platforms ?? []).flatMap((p) => (PLATFORM_HINTS[p] ? [PLATFORM_HINTS[p]] : [])))],
   };
 }
@@ -110,6 +130,14 @@ export function createIgdb({ clientId, clientSecret, fetch: f = fetch, now = () 
           const seconds = r.normally || r.hastily || r.completely;
           if (seconds) out.set(r.game_id, Math.round(seconds / 60));
         }
+      }
+      return out;
+    },
+    async sagas(ids) {
+      const out = new Map<number, string[]>();
+      for (const part of chunks([...new Set(ids)], 400)) {
+        const rows = await post<RawSagas & { id: number }>('games', `${SAGA_FIELDS} where id = (${part.join(',')}); limit 500;`);
+        for (const r of rows) out.set(r.id, sagaNames(r));
       }
       return out;
     },

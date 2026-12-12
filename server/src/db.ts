@@ -101,6 +101,8 @@ export function openDb(path: string): DatabaseSync {
   db.exec("UPDATE ownerships SET physical = 0 WHERE physical = 1 AND platform IN ('steam', 'epic', 'battlenet', 'xbox_pc', 'quest', 'ios', 'android')");
   if (!has('ownerships', 'launch_ref')) db.exec('ALTER TABLE ownerships ADD COLUMN launch_ref TEXT');
   if (!has('games', 'ttb_minutes')) db.exec('ALTER TABLE games ADD COLUMN ttb_minutes INTEGER; ALTER TABLE games ADD COLUMN ttb_checked_at INTEGER;');
+  // Series and franchises of the game according to the game database, and when they were asked (even with no answer).
+  if (!has('games', 'sagas')) db.exec("ALTER TABLE games ADD COLUMN sagas TEXT NOT NULL DEFAULT '[]'; ALTER TABLE games ADD COLUMN sagas_checked_at INTEGER;");
   db.exec(`
     -- Jeux qu'un membre veut sans les avoir.
     CREATE TABLE IF NOT EXISTS wishes (

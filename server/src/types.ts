@@ -15,6 +15,8 @@ export type Game = {
   summary: string | null;
   /** durée moyenne pour finir le jeu, d'après la base de jeux ; absente si inconnue */
   timeToBeatMinutes?: number | null;
+  /** series and franchises the game database attaches to this very game; empty if none or not asked yet */
+  sagas?: string[];
 };
 
 export type Source = Provider | 'manual';
@@ -63,6 +65,8 @@ export interface Igdb {
   searchExact(title: string): Promise<IgdbGame[]>;
   /** identifiant IGDB → minutes pour finir le jeu, pour ceux dont la durée est connue */
   timeToBeat?(igdbIds: number[]): Promise<Map<number, number>>;
+  /** IGDB id → series and franchises of that game; a game the database knows without any gets an empty list */
+  sagas?(igdbIds: number[]): Promise<Map<number, string[]>>;
 }
 
 export type SteamGame = { appId: number; name: string; playtimeMinutes: number; lastPlayedAt: number | null };

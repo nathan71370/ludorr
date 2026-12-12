@@ -5,7 +5,7 @@ import { body, fail, type Ctx } from './app.ts';
 import { IgdbUnavailableError } from './igdb.ts';
 import type { Game } from './types.ts';
 
-export type GameRow = { id: number; igdb_id: number | null; name: string; cover_image_id: string | null; release_date: number | null; genres: string; themes: string; modes: string; summary: string | null; ttb_minutes?: number | null };
+export type GameRow = { id: number; igdb_id: number | null; name: string; cover_image_id: string | null; release_date: number | null; genres: string; themes: string; modes: string; summary: string | null; ttb_minutes?: number | null; sagas?: string | null };
 
 const list = (json: string): string[] => {
   try {
@@ -17,7 +17,7 @@ const list = (json: string): string[] => {
 };
 
 export function gameOf(row: GameRow): Game {
-  return { id: row.id, igdbId: row.igdb_id, name: row.name, coverImageId: row.cover_image_id, releaseDate: row.release_date, genres: list(row.genres), themes: list(row.themes), modes: list(row.modes), summary: row.summary, timeToBeatMinutes: row.ttb_minutes ?? null };
+  return { id: row.id, igdbId: row.igdb_id, name: row.name, coverImageId: row.cover_image_id, releaseDate: row.release_date, genres: list(row.genres), themes: list(row.themes), modes: list(row.modes), summary: row.summary, timeToBeatMinutes: row.ttb_minutes ?? null, sagas: list(row.sagas ?? '[]') };
 }
 
 /**
@@ -25,16 +25,23 @@ export function gameOf(row: GameRow): Game {
  * Un jeu IGDB déjà connu est mis à jour ; un jeu « hors base » (igdbId nul) est toujours inséré.
  */
 export function upsertGame(db: DatabaseSync, g: Omit<Game, 'id'>, now: number): number {
+  // Sagas only come with a game freshly read from the game database: a caller without them leaves the stored ones alone.
+  const saveSagas = (id: number) => {
+    if (g.sagas !== undefined) db.prepare('UPDATE games SET sagas = ?, sagas_checked_at = ? WHERE id = ?').run(JSON.stringify(g.sagas), now, id);
+  };
   const values = [g.name, g.coverImageId, g.releaseDate, JSON.stringify(g.genres), JSON.stringify(g.themes), JSON.stringify(g.modes), g.summary, now] as const;
   if (g.igdbId !== null) {
     const known = db.prepare('SELECT id FROM games WHERE igdb_id = ?').get(g.igdbId) as { id: number } | undefined;
     if (known) {
       db.prepare('UPDATE games SET name = ?, cover_image_id = ?, release_date = ?, genres = ?, themes = ?, modes = ?, summary = ?, fetched_at = ? WHERE id = ?').run(...values, known.id);
+      saveSagas(known.id);
       return known.id;
     }
   }
   const res = db.prepare('INSERT INTO games (name, cover_image_id, release_date, genres, themes, modes, summary, fetched_at, igdb_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(...values, g.igdbId);
-  return Number(res.lastInsertRowid);
+  const id = Number(res.lastInsertRowid);
+  saveSagas(id);
+  return id;
 }
 
 export function gameById(db: DatabaseSync, id: number): Game | null {

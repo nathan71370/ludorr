@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rig } from './apptest.ts';
-import { createIgdb, IgdbUnavailableError } from './igdb.ts';
+import { createIgdb, IgdbUnavailableError, sagaNames } from './igdb.ts';
 import type { Igdb, IgdbGame } from './types.ts';
 
 /** Faux IGDB + Twitch : horloge simulée, appels enregistrés. */
@@ -33,7 +33,7 @@ function world(opts: { respond?: (url: string, body: string, n: number) => Respo
 test('la recherche traduit la réponse IGDB', async () => {
   const w = world();
   const [g] = await w.igdb.search('jeu');
-  assert.deepEqual(g, { igdbId: 7, name: 'Jeu 7', coverImageId: 'co7', releaseDate: 1600000000000, genres: ['Simulator'], themes: ['Sandbox'], modes: ['Multiplayer'], summary: 'Résumé', platformHints: ['pc_other', 'switch'] });
+  assert.deepEqual(g, { igdbId: 7, name: 'Jeu 7', coverImageId: 'co7', releaseDate: 1600000000000, genres: ['Simulator'], themes: ['Sandbox'], modes: ['Multiplayer'], summary: 'Résumé', sagas: [], platformHints: ['pc_other', 'switch'] });
   assert.match(w.calls[0].body, /search "jeu"/);
 });
 
@@ -142,4 +142,24 @@ test('durée pour finir : en minutes, depuis le temps « normal », sinon le plu
   assert.deepEqual([...out.entries()], [[1, 900], [2, 120]]);
   assert.match(w.calls[0].url, /\/game_time_to_beats$/);
   assert.match(w.calls[0].body, /where game_id = \(1,2,3,4\)/);
+});
+
+test('sagaNames merges series and franchises without duplicates', () => {
+  assert.deepEqual(sagaNames({ collections: [{ name: 'Super Mario' }], franchises: [{ name: 'Mario' }, { name: 'super mario' }], franchise: { name: 'Mario' } }), ['Super Mario', 'Mario']);
+  assert.deepEqual(sagaNames({}), []);
+  assert.deepEqual(sagaNames({ collections: [{ name: ' Pokémon ' }], franchises: [{ name: 'Pokemon' }, {}] }), ['Pokémon']);
+});
+
+test('a fetched game carries the series and franchises IGDB attaches to it', async () => {
+  const w = world({ respond: (url) => (url.endsWith('/games') ? Response.json([{ id: 5, name: 'Super Mario Odyssey', collections: [{ name: 'Super Mario' }], franchises: [{ name: 'Mario' }] }]) : undefined) });
+  const [g] = await w.igdb.byIds([5]);
+  assert.deepEqual(g.sagas, ['Super Mario', 'Mario']);
+  assert.match(w.calls[0].body, /collections\.name, franchises\.name, franchise\.name/);
+});
+
+test('sagas are asked for a batch of games, with an empty list for games that have none', async () => {
+  const w = world({ respond: () => Response.json([{ id: 1, collections: [{ name: 'Dark Souls' }] }, { id: 2 }]) });
+  const found = await w.igdb.sagas!([1, 2]);
+  assert.deepEqual([...found], [[1, ['Dark Souls']], [2, []]]);
+  assert.equal(w.calls[0].body, 'fields collections.name, franchises.name, franchise.name; where id = (1,2); limit 500;');
 });
