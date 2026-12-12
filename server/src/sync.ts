@@ -86,7 +86,8 @@ export function importOwned({ db, now }: Deps, userId: number, source: Provider,
 export function ownedMatch(db: DatabaseSync, userId: number, title: string): IgdbGame | null {
   const rows = db.prepare('SELECT g.id FROM games g JOIN entries e ON e.game_id = g.id WHERE e.user_id = ? AND g.igdb_id IS NOT NULL AND lower(g.name) = ?').all(userId, cleanTitle(title).toLowerCase()) as { id: number }[];
   if (rows.length !== 1) return null;
-  const { id: _id, ...game } = gameById(db, rows[0].id)!;
+  // Without the sagas: the stored ones are not fresh from the game database, and passing them on would mark the game as asked.
+  const { id: _id, sagas: _sagas, ...game } = gameById(db, rows[0].id)!;
   return { ...game, igdbId: game.igdbId!, platformHints: [] };
 }
 

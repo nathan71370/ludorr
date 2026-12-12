@@ -439,3 +439,13 @@ test('reprise unique : un jeu noté, sans statut, avec du temps de jeu passe en 
   progressFromPlaytime(db);
   assert.equal(state()['Noté et joué'], null);
 });
+
+test('a game matched by its title does not pass for checked: its sagas are still to be asked', () => {
+  const d = rig();
+  const id = upsertGame(d.db, { igdbId: 1020, name: 'Grand Theft Auto V', coverImageId: null, releaseDate: null, genres: [], themes: [], modes: [], summary: null }, d.now());
+  d.db.prepare('INSERT INTO entries (user_id, game_id, created_at, updated_at) VALUES (1, ?, 0, 0)').run(id);
+  const match = ownedMatch(d.db, 1, 'Grand Theft Auto V')!;
+  const { platformHints: _hints, ...game } = match;
+  upsertGame(d.db, game, d.now());
+  assert.equal((d.db.prepare('SELECT sagas_checked_at AS c FROM games WHERE id = ?').get(id) as { c: number | null }).c, null);
+});
