@@ -5,11 +5,13 @@ import { PlatformGlyph } from '../components/PlatformBadge.tsx';
 import { msgs, tr } from '../i18n.ts';
 import { genreLabel, platformOf, yearOf } from '../labels.ts';
 import { listNames } from '../people.ts';
+import { releaseDay, until, upcomingWishes } from '../releases.ts';
 import { libraryStore } from '../state.ts';
 import { PLATFORMS, type PlatformId, type Wish } from '../types.ts';
 
 const M = msgs(
   {
+    upcoming: 'Sorties à venir', releases: (day: string, when: string) => `Sort le ${day}, ${when}`,
     mine: 'Mes envies', theirs: 'Les envies des autres', loading: 'Chargement des envies', failed: 'Les envies n’ont pas pu être chargées.', retry: 'Réessayer',
     empty: 'Aucune envie pour l’instant.', emptyHint: 'Depuis « Ajouter un jeu », cherche un jeu et choisis « Je le veux ».', addOne: 'Chercher un jeu',
     alsoWant: (names: string) => `${names} le veut aussi`, alsoWantMany: (names: string) => `${names} le veulent aussi`,
@@ -18,6 +20,7 @@ const M = msgs(
     remove: 'Retirer', gotIt: 'Je l’ai maintenant', meToo: 'Je le veux aussi', which: 'Sur quelle plateforme ?', cancel: 'Annuler',
   },
   {
+    upcoming: 'Upcoming releases', releases: (day, when) => `Out on ${day}, ${when}`,
     mine: 'My wishlist', theirs: 'What the others want', loading: 'Loading the wishlists', failed: 'The wishlists couldn’t be loaded.', retry: 'Try again',
     empty: 'Nothing on the wishlist yet.', emptyHint: 'From “Add a game”, search for a game and choose “I want it”.', addOne: 'Search for a game',
     alsoWant: (names) => `${names} wants it too`, alsoWantMany: (names) => `${names} want it too`,
@@ -44,12 +47,13 @@ export function Wishes() {
     setBuying(null);
     await load();
   };
-  const row = (w: Wish) => (
+  const row = (w: Wish, soon = false) => (
     <li key={w.game.id}>
       <span className="row-art"><Cover game={w.game} /></span>
       <div className="row-text">
         <b>{w.game.name}</b>
-        <span className="muted">{[yearOf(w.game.releaseDate), ...w.game.genres.slice(0, 3).map(genreLabel)].filter(Boolean).join(', ')}</span>
+        {soon && <span className="row-release">{t.releases(releaseDay(w.game.releaseDate!), until(w.game.releaseDate!, now))}</span>}
+        <span className="muted">{[soon ? null : yearOf(w.game.releaseDate), ...w.game.genres.slice(0, 3).map(genreLabel)].filter(Boolean).join(', ')}</span>
         {w.wantedBy.length > 0 && <span>{(w.mine ? (w.wantedBy.length > 1 ? t.alsoWantMany : t.alsoWant) : (w.wantedBy.length > 1 ? t.wantMany : t.want))(names(w.wantedBy))}</span>}
         {w.ownedBy.length > 0 && <span>{(w.ownedBy.length > 1 ? t.haveMany : t.has)(names(w.ownedBy))}</span>}
         {!w.mine && w.iOwn && <span>{t.youHave}</span>}
@@ -73,11 +77,15 @@ export function Wishes() {
       </div>
     </li>
   );
-  const mine = list.filter((w) => w.mine), theirs = list.filter((w) => !w.mine);
+  // My wishes that are not out yet get their own section, by release date; the others stay below.
+  const now = Date.now();
+  const upcoming = upcomingWishes(list, now);
+  const mine = list.filter((w) => w.mine && !upcoming.includes(w)), theirs = list.filter((w) => !w.mine);
   return (
     <div className="wishes">
-      {mine.length > 0 && <section><h2 className="section-title">{t.mine}</h2><ul className="rows">{mine.map(row)}</ul></section>}
-      {theirs.length > 0 && <section><h2 className="section-title">{t.theirs}</h2><ul className="rows">{theirs.map(row)}</ul></section>}
+      {upcoming.length > 0 && <section><h2 className="section-title">{t.upcoming}</h2><ul className="rows">{upcoming.map((w) => row(w, true))}</ul></section>}
+      {mine.length > 0 && <section><h2 className="section-title">{t.mine}</h2><ul className="rows">{mine.map((w) => row(w))}</ul></section>}
+      {theirs.length > 0 && <section><h2 className="section-title">{t.theirs}</h2><ul className="rows">{theirs.map((w) => row(w))}</ul></section>}
     </div>
   );
 }

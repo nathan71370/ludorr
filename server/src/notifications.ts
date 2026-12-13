@@ -3,6 +3,7 @@ import { body, fail, type Ctx } from './app.ts';
 import { viewerOf } from './auth.ts';
 import { langOf, m, type Lang } from './i18n.ts';
 import { vapidKeys, type PushSub } from './push.ts';
+import { announceReleases } from './releases.ts';
 import type { Notice } from './types.ts';
 
 type Row = { id: number; kind: Notice['kind']; value: string; data: string | null; created_at: number; read_at: number | null };
@@ -18,6 +19,8 @@ function alertOf(kind: Notice['kind'], value: string, data: Data, lang: Lang): {
       return { title: say(m(`${data.by ?? 'Quelqu’un'} lance un vote`, `${data.by ?? 'Someone'} started a vote`)), body: say(m('Choisis à quoi on joue.', 'Pick what we play.')), url: `/#/vote/${value}` };
     case 'vote_result':
       return { title: say(m(`On joue à ${data.game ?? '…'}`, `We’re playing ${data.game ?? '…'}`)), body: say(m('Le vote est clos.', 'The vote is closed.')), url: `/#/vote/${value}` };
+    case 'release':
+      return { title: say(m(`${data.game ?? 'Un jeu'} est sorti`, `${data.game ?? 'A game'} is out`)), body: say(m('Il est dans tes envies.', 'It’s on your wishlist.')), url: '/#/envies' };
   }
 }
 
@@ -56,6 +59,7 @@ export function registerNotifications(app: Hono, ctx: Ctx): void {
   app.get('/api/notifications', (c) => {
     const me = viewerOf(c).userId;
     announceRecaps(ctx, me);
+    announceReleases(ctx, me);
     const rows = db.prepare('SELECT id, kind, value, data, created_at, read_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 30').all(me) as unknown as Row[];
     return c.json(rows.map((r): Notice => ({ id: r.id, kind: r.kind, value: r.value, data: r.data ? (JSON.parse(r.data) as Data) : {}, createdAt: r.created_at, read: r.read_at !== null })));
   });

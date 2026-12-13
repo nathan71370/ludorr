@@ -157,7 +157,7 @@ export type Suggestion = { entry: Entry; fans: (Who & { rating: number })[] };
 export type Notice = {
   id: number;
   /** « vote » : un vote auquel je suis convié (`value` = son numéro) ; « vote_result » : il est clos */
-  kind: 'recap' | 'vote' | 'vote_result';
+  kind: 'recap' | 'vote' | 'vote_result' | 'release';
   value: string;
   /** qui a lancé le vote, quel jeu a gagné */
   data: { by?: string; game?: string };

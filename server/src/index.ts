@@ -5,6 +5,7 @@ import { createOidcAuth, readConfig, type OidcAuth } from 'oidc-app-auth';
 import { createApp, ctxOf, type AuthMode } from './app.ts';
 import { announceRecaps } from './notifications.ts';
 import { webPushSender } from './push.ts';
+import { announceReleases, refreshReleaseDates } from './releases.ts';
 import { parseDevUser } from './auth.ts';
 import { openDb } from './db.ts';
 import { mergeGuessedDuplicates } from './sync.ts';
@@ -88,6 +89,13 @@ const app = createApp({
 const recaps = () => { try { announceRecaps(ctxOf(app)); } catch (err) { console.error('[ludorr] annonce du bilan :', err); } };
 setTimeout(recaps, 60_000).unref();
 setInterval(recaps, 6 * 3_600_000).unref();
+
+// A wished game that comes out is announced on the day. Release dates move: they are read again twice a day.
+const releases = () => { try { announceReleases(ctxOf(app)); } catch (err) { console.error('[ludorr] release announcements:', err); } };
+const releaseDates = () => void refreshReleaseDates(db, igdb, Date.now()).then(releases, (err) => console.error('[ludorr] release dates:', err));
+setTimeout(releaseDates, 90_000).unref();
+setInterval(releaseDates, 12 * 3_600_000).unref();
+setInterval(releases, 3_600_000).unref();
 
 serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
   console.log(`Ludorr écoute sur http://0.0.0.0:${info.port} (statique: ${staticDir}, data: ${dataDir}, connexion: ${authMode}${devUser ? `, DEV_USER=${devUser}` : ''})`);

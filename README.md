@@ -25,7 +25,7 @@ All your games in one place, whether they come from Steam, a console or a shelf,
 - **What are we playing?**: type a sentence ("something short for two on the couch") and Ludorr draws a game from your library. A small language model reads the sentence once you have pasted your own API key in the settings (a free Groq key is enough); otherwise it falls back to keywords.
 - **Where you are with each game**: playing, finished, retired (played a lot, cannot be finished, not playing any more), dropped or to play. A game you played in the last two weeks moves to "playing" by itself after a sync. Plus the average time to finish it (from IGDB), which the pick can use ("something short").
 - **Lists and rankings**: a top 10, games to play in co-op, whatever you like; drag to reorder.
-- **Wishlist**: the games you want but do not own yet, and who among your friends already has them.
+- **Wishlist**: the games you want but do not own yet, and who among your friends already has them. The ones that are not out yet are listed by release date, and the bell tells you the day they come out.
 - **With friends**: everyone has an account, can browse the others' libraries and reviews read-only, and can look up the **games in common** with one or several people.
 - **Game night vote**: from the games in common, start a vote; everyone ticks the games they are up for, the results show live, and the winner comes with its launch button.
 - **Alerts on your phone**: a vote a friend started, its result, your year in review. Each person turns them on per device in the settings; the keys are created by the server itself, there is nothing to configure.

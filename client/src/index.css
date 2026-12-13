@@ -242,6 +242,7 @@ code { font-size: 0.92em; padding: 1px 5px; border-radius: 4px; background: var(
 .row-art { container-type: inline-size; }
 .row-text { display: grid; gap: 2px; min-width: 0; font-size: 14.5px; }
 .row-text > b { font-size: 15.5px; }
+.row-release { font-weight: 600; }
 .row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
 .row-pick { display: grid; gap: 8px; margin-top: 8px; }
 .feed { margin-top: 12px; max-width: 720px; }
