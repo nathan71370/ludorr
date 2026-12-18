@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Select } from '@azrodorza/inkrr/react';
 import { api, ApiError, type LlmKeyProvider, type LlmKeyState, type McpTokenState } from '../api.ts';
 import { locale, msgs, tr } from '../i18n.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../push.ts';
@@ -391,11 +392,8 @@ function LlmKeySetting() {
       ) : (
         <form className="stack account-form" onSubmit={(e) => { e.preventDefault(); run(() => api.saveLlmKey({ provider, key: key.trim() || undefined, model: model.trim() || undefined, baseUrl: provider === 'custom' ? baseUrl.trim() : undefined })); }}>
           <label className="stack">{t.llmProvider}
-            <select className="field" value={provider} onChange={(e) => setProvider(e.target.value as LlmKeyProvider)}>
-              <option value="groq">{t.llmGroq}</option>
-              <option value="anthropic">{t.llmAnthropic}</option>
-              <option value="custom">{t.llmCustom}</option>
-            </select>
+            <Select value={provider} onChange={(v) => setProvider(v as LlmKeyProvider)}
+              options={[{ value: 'groq', label: t.llmGroq }, { value: 'anthropic', label: t.llmAnthropic }, { value: 'custom', label: t.llmCustom }]} />
           </label>
           {provider === 'groq' && (
             <>

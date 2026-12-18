@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Select } from '@azrodorza/inkrr/react';
 import { msgs, tr } from '../i18n.ts';
 import { genreLabel, platformOf, progressLabel } from '../labels.ts';
 import { fold, type Filters, type Owned, type SagaCount, type Sort, type Status } from '../libraryView.ts';
@@ -71,12 +72,7 @@ export function FilterBar({ filters, sort, count, total, platforms, genres, saga
     <div className="filters">
       <div className="filters-row">
         <input className="search" type="search" placeholder={t.search} aria-label={t.search} value={filters.q} onChange={(e) => onFilters({ q: e.target.value })} />
-        <label className="select">
-          <span className="sr">{t.sortBy}</span>
-          <select value={sort} onChange={(e) => onSort(e.target.value as Sort)}>
-            {sorts(t).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
+        <Select className="sort-select" aria-label={t.sortBy} value={sort} onChange={(v) => onSort(v as Sort)} options={sorts(t).map(([v, l]) => ({ value: v, label: l }))} />
       </div>
       <div className="chips" role="group" aria-label={t.status}>
         {statuses(t).map(([v, l]) => (
