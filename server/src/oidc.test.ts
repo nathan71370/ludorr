@@ -123,6 +123,8 @@ function fakeAuth(check: () => SessionCheck): OidcAuth {
     check: async () => check(),
     handle: async (request) => (new URL(request.url).pathname === '/auth/login' ? new Response(null, { status: 302, headers: { location: 'https://id.example/authorize' } }) : null),
     loginPath: () => '/auth/login',
+    accountPath: () => '/auth/account',
+    endSessionCookies: () => [],
   };
 }
 const user = (over: Partial<User> = {}): User => ({ sub: '1', name: 'Camille', groups: [], isAdmin: false, ...over });
@@ -137,6 +139,7 @@ function mount(check: () => SessionCheck, opts: { devUser?: string; devMembers?:
     members: oidcMembers({ identities: ids, devMembers: opts.devMembers, nodeEnv: opts.nodeEnv ?? 'production' }),
     authRoutes: (request) => auth.handle(request),
     logoutHref: '/auth/logout',
+    accountHref: auth.accountPath(),
   });
   return { db, ids, app };
 }
@@ -150,6 +153,8 @@ test('oidc: the signed-in person is known by a local id, with picture and admin 
   const me = await res.json();
   assert.equal(me.userId, FIRST_ALLOCATED_ID);
   assert.deepEqual([me.pseudo, me.isAdmin, me.avatarUrl, me.logoutHref, me.authMode], ['Camille', true, 'https://cdn.example/c.png', '/auth/logout', 'oidc']);
+  // The provider's account page is reached through the package's own route.
+  assert.equal(me.accountHref, '/auth/account');
   const members = await (await app.request('/api/members')).json();
   assert.deepEqual(members, [{ userId: FIRST_ALLOCATED_ID, pseudo: 'Camille', avatarUrl: 'https://cdn.example/c.png', games: 0, rated: 0, averageRating: null, wishes: 0 }]);
 });

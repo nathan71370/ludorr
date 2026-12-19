@@ -64,6 +64,8 @@ test('base vide : l’état demande la création du premier compte, qui devient 
   assert.equal(me.body.pseudo, 'Camille');
   assert.equal(me.body.isAdmin, true);
   assert.equal(me.body.authMode, 'local');
+  // No provider, so no account page to link to.
+  assert.equal(me.body.accountHref, null);
   assert.deepEqual((await b.get('/api/auth/state')).body, { mode: 'local', setup: false });
 });
 

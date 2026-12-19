@@ -83,6 +83,7 @@ const app = createApp({
   authRoutes: oidc ? (request) => oidc.handle(request) : undefined,
   publicOrigin: env('PUBLIC_ORIGIN') ?? oidc?.config.appUrl,
   logoutHref: oidc ? '/auth/logout' : null,
+  accountHref: oidc ? oidc.accountPath() : null,
 });
 
 // Le bilan de l'année s'annonce tout seul début décembre, y compris à qui n'ouvre pas l'app.

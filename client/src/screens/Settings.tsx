@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Select } from '@azrodorza/inkrr/react';
 import { api, ApiError, type LlmKeyProvider, type LlmKeyState, type McpTokenState } from '../api.ts';
+import { accountUrl } from '../auth.ts';
 import { locale, msgs, tr } from '../i18n.ts';
 import { disablePush, enablePush, pushState, type PushState } from '../push.ts';
 import { libraryStore, refreshMe, useMe } from '../state.ts';
@@ -29,7 +30,7 @@ const M = msgs(
     alertsDenied: 'Les alertes sont bloquées pour Ludorr dans les réglages de cet appareil ou du navigateur. Autorise-les là-bas, puis reviens ici.',
     alertsUnsupported: 'Cet appareil ne les propose pas ici. Sur iPhone et iPad, ajoute d’abord Ludorr à l’écran d’accueil (bouton Partager de Safari), puis ouvre-le depuis son icône.',
     alertsFailed: 'L’activation n’a pas marché. Réessaie.',
-    never: 'jamais', loading: 'Chargement', logout: 'Se déconnecter',
+    never: 'jamais', loading: 'Chargement', logout: 'Se déconnecter', account: 'Mon compte',
     syncFailed: 'La synchronisation n’a pas pu démarrer.',
     linkFailed: 'La liaison a échoué. Réessaie.',
     loginPageFailed: 'La page de connexion n’a pas pu s’ouvrir. Réessaie.',
@@ -97,7 +98,7 @@ const M = msgs(
     alertsDenied: 'Alerts are blocked for Ludorr in this device’s or browser’s settings. Allow them there, then come back.',
     alertsUnsupported: 'This device doesn’t offer them here. On iPhone and iPad, first add Ludorr to the home screen (Safari’s Share button), then open it from its icon.',
     alertsFailed: 'Turning alerts on didn’t work. Try again.',
-    never: 'never', loading: 'Loading', logout: 'Sign out',
+    never: 'never', loading: 'Loading', logout: 'Sign out', account: 'My account',
     syncFailed: 'The sync could not start.',
     linkFailed: 'Linking failed. Try again.',
     loginPageFailed: 'The sign-in page could not be opened. Try again.',
@@ -319,6 +320,7 @@ export function Settings() {
       <McpSetting />
 
       {me.authMode === 'local' && <LocalAccount />}
+      {me.accountHref && <a className="btn btn-quiet" href={accountUrl(me.accountHref, location)}>{t.account}</a>}
       {me.logoutHref && <form method="post" action={me.logoutHref}><button className="btn btn-quiet">{t.logout}</button></form>}
     </div>
   );

@@ -31,6 +31,8 @@ export interface AppOptions {
   publicOrigin?: string;
   /** same-origin address the sign-out form posts to (`/auth/logout` in `oidc` mode) */
   logoutHref?: string | null;
+  /** same-origin address of the link to the provider's account page (`/auth/account` in `oidc` mode) */
+  accountHref?: string | null;
   /** serves the sign-in routes of the `oidc` mode (/auth/*); answers null for any other path */
   authRoutes?: (request: Request) => Promise<Response | null>;
   /** where accounts come from: an OpenID Connect provider, Ludorr itself, or nobody (a single user) */
@@ -79,7 +81,7 @@ export async function body(c: Context): Promise<Record<string, unknown>> {
 }
 
 export function createApp(opts: AppOptions): Hono {
-  const { db, auth, members, staticDir, publicOrigin, logoutHref = null, authRoutes, authMode = 'oidc', local, now = () => Date.now(), random = Math.random } = opts;
+  const { db, auth, members, staticDir, publicOrigin, logoutHref = null, accountHref = null, authRoutes, authMode = 'oidc', local, now = () => Date.now(), random = Math.random } = opts;
   const app = new Hono();
   app.get('/api/health', (c) => c.json({ ok: true }));
 
@@ -146,6 +148,7 @@ export function createApp(opts: AppOptions): Hono {
       isAdmin: v.isAdmin,
       avatarUrl: v.avatarUrl ?? null,
       logoutHref,
+      accountHref,
       authMode,
       features: {
         igdb: !!ctx.igdb, steam: !!ctx.steam && !!ctx.igdb, epic: !!ctx.epic && !!ctx.igdb && !!ctx.secretKey, llm: hasLlmKey(ctx, v.userId), llmKeys: !!ctx.secretKey,
