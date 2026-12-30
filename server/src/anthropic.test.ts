@@ -10,9 +10,9 @@ function fake(reply: unknown) {
 
 test('la phrase part chez Claude avec le vocabulaire de la bibliothèque, et sa réponse JSON revient en filtres', async () => {
   const f = fake({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'Voici : {"genres":["Simulator"],"played":"never"}' }] });
-  const filters = await createAnthropicInterpreter({ model: 'claude-opus-5-5', client: f.client }).interpret('une simu jamais jouée', VOCAB, '2026-12-07');
+  const filters = await createAnthropicInterpreter({ model: 'claude-opus-5-6', client: f.client }).interpret('une simu jamais jouée', VOCAB, '2026-12-07');
   assert.deepEqual(filters, { genres: ['Simulator'], played: 'never' });
-  assert.equal(f.calls[0].model, 'claude-opus-5-5');
+  assert.equal(f.calls[0].model, 'claude-opus-5-6');
   assert.deepEqual(f.calls[0].messages, [{ role: 'user', content: 'une simu jamais jouée' }]);
   assert.match(f.calls[0].system, /Simulator/);
   assert.match(f.calls[0].system, /2026-12-07/);

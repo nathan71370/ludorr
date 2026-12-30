@@ -18,7 +18,7 @@ export type LlmKeyState = { available: boolean; exists: boolean; provider: LlmKe
 export type LegacyLlm = { apiKey: string; provider?: string; baseUrl?: string; model?: string };
 
 export const GROQ_URL = 'https://api.groq.com/openai/v1';
-export const DEFAULT_MODELS = { groq: 'openai/gpt-oss-20b', anthropic: 'claude-opus-5-5' } as const;
+export const DEFAULT_MODELS = { groq: 'openai/gpt-oss-20b', anthropic: 'claude-opus-5-6' } as const;
 
 export function buildInterpreter(cfg: LlmConfig): Interpreter {
   if (cfg.provider === 'anthropic') return createAnthropicInterpreter({ apiKey: cfg.apiKey, model: cfg.model ?? DEFAULT_MODELS.anthropic });

@@ -352,7 +352,7 @@ function PushSetting() {
   );
 }
 
-const LLM_DEFAULTS = { groq: 'openai/gpt-oss-20b', anthropic: 'claude-opus-5-5' } as const;
+const LLM_DEFAULTS = { groq: 'openai/gpt-oss-20b', anthropic: 'claude-opus-5-6' } as const;
 
 /** The member's own key for the model that reads "What are we playing?". Never shown again once saved. */
 function LlmKeySetting() {
