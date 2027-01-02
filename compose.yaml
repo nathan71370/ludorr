@@ -34,6 +34,8 @@ services:
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_MODEL: "${LLM_MODEL:-}"
       QUEST_DOC_IDS: "${QUEST_DOC_IDS:-}"
+      # Address of a start page listing your apps: a home button in the header leads there. Empty: no button.
+      HOME_URL: "${HOME_URL:-}"
     volumes:
       - ludorr-data:/data
 

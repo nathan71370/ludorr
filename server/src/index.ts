@@ -47,6 +47,13 @@ if (authMode === 'oidc' && !devUser) {
   }
 }
 
+// The home button of the header leaves for this address (a start page listing the apps); none without it.
+const homeHref = env('HOME_URL');
+if (homeHref && !/^https?:\/\//.test(homeHref)) {
+  console.error(`HOME_URL=${homeHref} is not an http(s) address.\nStopping.`);
+  process.exit(1);
+}
+
 const db = openDb(join(dataDir, 'ludorr.db'));
 // Répare les doublons Steam/Epic créés avant que les synchros ne les fusionnent elles-mêmes.
 for (const { user_id } of db.prepare('SELECT DISTINCT user_id FROM entries').all() as { user_id: number }[]) {
@@ -84,6 +91,7 @@ const app = createApp({
   publicOrigin: env('PUBLIC_ORIGIN') ?? oidc?.config.appUrl,
   logoutHref: oidc ? '/auth/logout' : null,
   accountHref: oidc ? oidc.accountPath() : null,
+  homeHref,
 });
 
 // Le bilan de l'année s'annonce tout seul début décembre, y compris à qui n'ouvre pas l'app.

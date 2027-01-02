@@ -4,7 +4,7 @@ import { lang as langStore, msgs, tr, useLang } from './i18n.ts';
 import { toRate } from './libraryView.ts';
 import { go, useRoute, type Route } from './nav.ts';
 import { Notices } from './components/Notices.tsx';
-import { LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
+import { HomeLink, LangToggle, ThemeToggle } from '@azrodorza/inkrr/react';
 import { theme } from './theme.ts';
 import { AddGame } from './screens/AddGame.tsx';
 import { CommonGames } from './screens/Common.tsx';
@@ -153,7 +153,7 @@ export function App() {
             {route.name === 'members' && <a className="pill" href="#/commun">{t.common}</a>}
             {(route.name === 'member' || route.name === 'common' || route.name === 'vote') && <a className="pill" href="#/membres">{t.allMembers}</a>}
             {route.name === 'member' && <a className="pill" href={`#/commun/${route.id}`}>{t.ourCommon}</a>}
-            <div className="top-tools"><Notices /><LangToggle lang={langStore} /><ThemeToggle theme={theme} lang={langStore.get()} /></div>
+            <div className="top-tools">{me.homeHref && <HomeLink href={me.homeHref} lang={lang} />}<Notices /><LangToggle lang={langStore} /><ThemeToggle theme={theme} lang={langStore.get()} /></div>
           </header>
           <Screen route={route} />
         </main>

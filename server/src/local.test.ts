@@ -66,6 +66,7 @@ test('base vide : l’état demande la création du premier compte, qui devient 
   assert.equal(me.body.authMode, 'local');
   // No provider, so no account page to link to.
   assert.equal(me.body.accountHref, null);
+  assert.equal(me.body.homeHref, null);
   assert.deepEqual((await b.get('/api/auth/state')).body, { mode: 'local', setup: false });
 });
 
@@ -227,4 +228,10 @@ test('mode sans compte : un seul utilisateur, admin, toujours connecté', async 
   assert.deepEqual((await b.get('/api/members')).body.map((m: any) => m.pseudo), ['Moi']);
   assert.deepEqual((await b.get('/api/auth/state')).body, { mode: 'none' });
   assert.equal((await b.post('/api/auth/signup', { pseudo: 'Camille', password: 'correct horse' })).status, 404);
+});
+
+test('the home address set for the instance reaches the client', async () => {
+  const solo = soloAuth('Moi');
+  const app = createApp({ db: openDb(':memory:'), auth: solo.resolver, members: solo.members, authMode: 'none', homeHref: 'https://start.example.com' });
+  assert.equal((await browser(app).get('/api/me')).body.homeHref, 'https://start.example.com');
 });

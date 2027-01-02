@@ -121,6 +121,7 @@ All of them are optional: without a key, the feature that needs it is switched o
 | --- | --- | --- |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | the game database (covers, genres, modes); a free application to create at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) | games are added by name only, no imports |
 | `STEAM_API_KEY` | the Steam import; [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) | no Steam import |
+| `HOME_URL` | a home button in the header, leading to a start page that lists your apps (`https://start.example.com`) | no home button |
 | `SECRET_KEY` | encrypting linked accounts' tokens and members' API keys in the database; a long random string (`openssl rand -hex 32`) | no Epic or console imports, no language model for "What are we playing?" |
 Never change `SECRET_KEY` once in service: every linked account would have to be linked again, and every API key pasted again.
 

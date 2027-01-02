@@ -25,6 +25,7 @@ services:
       LLM_API_KEY: "${LLM_API_KEY:-}"
       LLM_MODEL: "${LLM_MODEL:-}"
       QUEST_DOC_IDS: "${QUEST_DOC_IDS:-}"
+      HOME_URL: "${HOME_URL:-}"
     volumes:
       - ludorr-data:/data
     networks:
